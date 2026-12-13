@@ -1,0 +1,27 @@
+# Gradle & Android build artifacts
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Local SDK / signing / machine configuration
+local.properties
+*.jks
+*.keystore
+
+# IDE files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local backups & user-generated debug artifacts
+backups/
+release-apk/
+*.log
