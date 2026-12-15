@@ -76,23 +76,28 @@ fun ChartRangeSelector(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(colors.bgSubtle)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         ChartRange.entries.forEach { range ->
             val active = range == selected
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(100.dp))
-                    .background(if (active) colors.buttonPrimaryBg else colors.bgSubtle)
-                    .border(1.dp, if (active) colors.buttonPrimaryBg else colors.border, RoundedCornerShape(100.dp))
+                    .weight(1f)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (active) colors.card else Color.Transparent)
                     .clickable { onSelect(range) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .padding(vertical = 7.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = range.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (active) colors.buttonPrimaryText else colors.textSecondary
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                    ),
+                    color = if (active) colors.textPrimary else colors.textSecondary
                 )
             }
         }

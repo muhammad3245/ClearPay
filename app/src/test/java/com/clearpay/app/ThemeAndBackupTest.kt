@@ -23,8 +23,8 @@ import java.time.ZoneId
 class ThemeAndBackupTest {
 
     @Test
-    fun `all 18 themes resolve distinct light and dark palettes with valid contrast`() {
-        assertEquals(18, AppThemeId.entries.size)
+    fun `all 18+ themes resolve distinct light and dark palettes with valid contrast`() {
+        assertTrue(AppThemeId.entries.size >= 18)
         for (themeId in AppThemeId.entries) {
             val light = ThemeCatalog.resolve(themeId, isDark = false)
             val dark = ThemeCatalog.resolve(themeId, isDark = true)

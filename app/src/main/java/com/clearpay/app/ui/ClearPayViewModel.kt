@@ -177,6 +177,10 @@ class ClearPayViewModel(application: Application) : AndroidViewModel(application
         updateSettings { it.copy(appearanceMode = mode) }
     }
 
+    fun setIosFeelEnabled(enabled: Boolean) {
+        updateSettings { it.copy(iosFeelEnabled = enabled) }
+    }
+
     fun updateHourlyWage(newWage: Double) {
         viewModelScope.launch {
             repo.updateWageAndRecalculateOpenShifts(newWage)

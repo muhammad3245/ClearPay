@@ -140,7 +140,7 @@ fun ShiftsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(androidx.compose.ui.graphics.Color.Transparent),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -185,7 +185,7 @@ fun ShiftsScreen(
                         Text("Import Schedule Screenshot", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "Upload a screenshot or PDF of your work schedule to batch-add shifts and detect breaks.",
+                            "Upload a screenshot, PDF, ICS calendar, or schedule text file to batch-add shifts and detect breaks.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -196,7 +196,7 @@ fun ShiftsScreen(
                         icon = LucideIcons.Download,
                         onClick = {
                             if (!isScanningSchedule) {
-                                scheduleLauncher.launch(arrayOf("image/*", "application/pdf", "*/*"))
+                                scheduleLauncher.launch(arrayOf("image/*", "application/pdf", "text/calendar", "text/csv", "text/plain", "*/*"))
                             }
                         }
                     )
@@ -320,9 +320,9 @@ fun ShiftsScreen(
 
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.bgSubtle)
-                            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.bgSubtle.copy(alpha = 0.72f))
+                            .padding(3.dp)
                     ) {
                         CalendarModeChip("Month", !weeklyView) { weeklyView = false }
                         CalendarModeChip("Week", weeklyView) { weeklyView = true }
@@ -480,7 +480,7 @@ fun ShiftsScreen(
             }
         }
 
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(108.dp)) }
     }
 
     if (showEditor) {
@@ -734,7 +734,7 @@ fun ShiftEditorDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Enter total hours manually", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                    Switch(checked = manualHoursMode, onCheckedChange = { manualHoursMode = it })
+                    com.clearpay.app.ui.components.CupertinoSwitch(checked = manualHoursMode, onCheckedChange = { manualHoursMode = it })
                 }
 
                 Row(
@@ -752,7 +752,7 @@ fun ShiftEditorDialog(
                             color = if (detectedHolidayName != null) colors.warning else colors.textMuted
                         )
                     }
-                    Switch(checked = isStatHoliday, onCheckedChange = { isStatHoliday = it })
+                    com.clearpay.app.ui.components.CupertinoSwitch(checked = isStatHoliday, onCheckedChange = { isStatHoliday = it })
                 }
 
                 if (manualHoursMode) {

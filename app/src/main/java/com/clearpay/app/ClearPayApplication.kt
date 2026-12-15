@@ -21,16 +21,18 @@ class ClearPayApplication : Application() {
         NotificationDispatcher.ensureChannels(this)
         appScope.launch {
             val current = repository.prefs.getSettings()
-            if (current.onboardingCompleted && current.lastSeenVersionCode < 6) {
+            if (BuildConfig.APPLICATION_ID.endsWith(".beta") && !current.onboardingCompleted) {
+                repository.seedBetaPreviewIfFresh()
+            } else if (current.onboardingCompleted && current.lastSeenVersionCode < 8) {
                 runCatching {
                     val backupDir = java.io.File(filesDir, "backups").apply { mkdirs() }
-                    java.io.File(backupDir, "pre_update_v6_backup.json").writeText(repository.buildBackupJson())
+                    java.io.File(backupDir, "pre_update_v8_backup.json").writeText(repository.buildBackupJson())
                 }
                 repository.prefs.update {
                     it.copy(
-                        lastSeenVersionCode = 6,
-                        paydayLagDays = if (it.paydayLagDays == 5) 4 else it.paydayLagDays,
-                        firstDayOfWeek = if (it.firstDayOfWeek == java.time.DayOfWeek.SUNDAY.value) {
+                        lastSeenVersionCode = 8,
+                        paydayLagDays = if (it.lastSeenVersionCode < 6 && it.paydayLagDays == 5) 4 else it.paydayLagDays,
+                        firstDayOfWeek = if (it.lastSeenVersionCode < 6 && it.firstDayOfWeek == java.time.DayOfWeek.SUNDAY.value) {
                             java.time.DayOfWeek.MONDAY.value
                         } else {
                             it.firstDayOfWeek

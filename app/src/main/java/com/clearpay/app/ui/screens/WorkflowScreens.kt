@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.clearpay.app.data.db.ShiftEntity
@@ -52,11 +54,13 @@ import com.clearpay.app.ui.components.CleanEmptyState
 import com.clearpay.app.ui.components.CleanGhostButton
 import com.clearpay.app.ui.components.CleanPrimaryButton
 import com.clearpay.app.ui.components.CleanTextField
+import com.clearpay.app.ui.components.LiquidGlassSurface
 import com.clearpay.app.ui.components.OverlineLabel
 import com.clearpay.app.ui.components.StatusPill
 import com.clearpay.app.ui.components.formatMoney
 import com.clearpay.app.ui.icons.LucideIcons
 import com.clearpay.app.ui.theme.LocalClearPayColors
+import com.clearpay.app.ui.theme.LocalIosFeelEnabled
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -70,22 +74,36 @@ fun OverlayTopBar(
     onBack: () -> Unit
 ) {
     val colors = LocalClearPayColors.current
+    val iosFeel = LocalIosFeelEnabled.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.bgSubtle)
-                .border(1.dp, colors.border, RoundedCornerShape(8.dp))
-                .clickable { onBack() },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(LucideIcons.ChevronLeft, contentDescription = "Back", tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+        if (iosFeel) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clickable { onBack() },
+                shape = CircleShape
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(LucideIcons.ChevronLeft, contentDescription = "Back", tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.bgSubtle)
+                    .border(1.dp, colors.border, RoundedCornerShape(8.dp))
+                    .clickable { onBack() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(LucideIcons.ChevronLeft, contentDescription = "Back", tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column {
@@ -133,7 +151,7 @@ fun PaychequeReviewScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -322,7 +340,7 @@ fun PaydayConfirmScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -593,7 +611,7 @@ fun WeeklyReportScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -732,7 +750,7 @@ fun GlobalSearchScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

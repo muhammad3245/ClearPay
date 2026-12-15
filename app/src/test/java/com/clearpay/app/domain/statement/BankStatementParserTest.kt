@@ -139,4 +139,42 @@ class BankStatementParserTest {
         assertEquals(14.90, entries[2].amount, 0.001)
         assertEquals("Transportation", entries[2].category)
     }
+
+    @Test
+    fun `parses cropped screenshots, reversed signs, plain text, and UTF-16 exports`() {
+        // 1. Cropped mobile screenshot without dates + multi-line merchant cards + $- sign placement
+        val croppedFrags = listOf(
+            OcrFragment("Spotify Canada", 20f, 30f, 200f, 50f),
+            OcrFragment("$-12.40", 540f, 62f, 630f, 82f),
+            OcrFragment("McDonald's Payroll", 20f, 110f, 240f, 130f),
+            OcrFragment("+$248", 550f, 110f, 630f, 130f)
+        )
+        val cropped = BankStatementParser.parseOcrFragments(croppedFrags)
+        assertEquals(2, cropped.size)
+        assertEquals(TransactionType.EXPENSE, cropped[0].type)
+        assertEquals(12.40, cropped[0].amount, 0.001)
+        assertEquals(TransactionType.INCOME, cropped[1].type)
+        assertEquals(248.0, cropped[1].amount, 0.001)
+
+        // 2. Arbitrary plain text / email copy-paste statement fallback
+        val txt = """
+            14-Dec-26 | TIM HORTONS EDMONTON | -$6.25
+            Dec 15th, 2026 | INTERAC E-TRANSFER RECEIVED | +$85.00
+        """.trimIndent()
+        val parsedTxt = BankStatementParser.parseBytes("notes.txt", txt.toByteArray(), emptyList()).getOrThrow()
+        assertEquals(2, parsedTxt.entries.size)
+        assertEquals(TransactionType.EXPENSE, parsedTxt.entries[0].type)
+        assertEquals(6.25, parsedTxt.entries[0].amount, 0.001)
+        assertEquals(TransactionType.INCOME, parsedTxt.entries[1].type)
+        assertEquals(85.0, parsedTxt.entries[1].amount, 0.001)
+
+        // 3. UTF-16LE BOM CSV export (common Excel export encoding)
+        val utf16Csv = "\uFEFFDate,Description,Amount\n2026-12-12,SUBWAY,-9.80\n"
+        val utf16Bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) +
+            utf16Csv.removePrefix("\uFEFF").toByteArray(Charsets.UTF_16LE)
+        val parsedUtf16 = BankStatementParser.parseBytes("excel.csv", utf16Bytes, emptyList()).getOrThrow()
+        assertEquals(1, parsedUtf16.entries.size)
+        assertEquals("SUBWAY", parsedUtf16.entries[0].title)
+        assertEquals(9.80, parsedUtf16.entries[0].amount, 0.001)
+    }
 }

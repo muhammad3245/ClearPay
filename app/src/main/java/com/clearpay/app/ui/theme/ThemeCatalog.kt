@@ -1,6 +1,7 @@
 package com.clearpay.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 enum class AppearanceMode(val label: String) {
     SYSTEM("System Default"),
@@ -13,6 +14,7 @@ enum class AppThemeId(
     val subtitle: String,
     val defaultDark: Boolean = false
 ) {
+    CUPERTINO("Cupertino Glass", "Apple grouped surfaces, System Blue & Liquid Glass"),
     WEALTH("Wealth", "Sophisticated green & editorial neutrals"),
     SNOW("Snow", "Bright white & soft gallery grey"),
     MIDNIGHT("Midnight", "Deep navy & muted slate blue", defaultDark = true),
@@ -80,6 +82,16 @@ object ThemeCatalog {
 
     fun resolve(themeId: AppThemeId, isDark: Boolean): ClearPayColors {
         return when (themeId) {
+            AppThemeId.CUPERTINO -> makePalette(
+                id = themeId, isDark = isDark,
+                lightBg = Color(0xFFF2F2F7), lightSubtle = Color(0xFFE5E5EA), lightCard = Color(0xFFFFFFFF),
+                lightBorder = Color(0xFFD1D1D6), lightText = Color(0xFF000000), lightText2 = Color(0xFF434349), lightMuted = Color(0xFF5E5E64),
+                lightAccent = Color(0xFF0071EC), lightBtn = Color(0xFF0071EC),
+                darkBg = Color(0xFF000000), darkSubtle = Color(0xFF2C2C2E), darkCard = Color(0xFF1C1C1E),
+                darkBorder = Color(0xFF38383A), darkText = Color(0xFFFFFFFF), darkText2 = Color(0xFFA8A8B3), darkMuted = Color(0xFF8E8E93),
+                darkAccent = Color(0xFF0A84FF), darkBtn = Color(0xFF0974DF),
+                chart2 = Color(0xFFFF453A), chart3 = Color(0xFF30D158), chart4 = Color(0xFF5E5CE6)
+            )
             AppThemeId.WEALTH -> makePalette(
                 id = themeId, isDark = isDark,
                 lightBg = Color(0xFFFFFFFF), lightSubtle = Color(0xFFF7F6F2), lightCard = Color(0xFFFFFFFF),
@@ -297,10 +309,11 @@ object ThemeCatalog {
         val muted = if (isDark) darkMuted else lightMuted
         val accent = if (isDark) darkAccent else lightAccent
         val btn = if (isDark) darkBtn else lightBtn
-        val onBtn = if (isDark) Color(0xFF0B0B0A) else Color(0xFFFFFFFF)
-        val positive = if (isDark) Color(0xFF22C55E) else Color(0xFF16A34A)
-        val negative = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
-        val warning = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+        val onBtn = if (btn.luminance() > 0.42f) Color(0xFF0B0B0A) else Color(0xFFFFFFFF)
+        val onAccent = if (accent.luminance() > 0.42f) Color(0xFF0B0B0A) else Color(0xFFFFFFFF)
+        val positive = if (isDark) Color(0xFF30D158) else Color(0xFF16833A)
+        val negative = if (isDark) Color(0xFFFF453A) else Color(0xFFD70015)
+        val warning = if (isDark) Color(0xFFFF9F0A) else Color(0xFFB25000)
 
         return ClearPayColors(
             themeId = id,
@@ -314,8 +327,8 @@ object ThemeCatalog {
             textSecondary = text2,
             textMuted = muted,
             accent = accent,
-            accentSoft = accent.copy(alpha = if (isDark) 0.18f else 0.10f),
-            onAccent = if (isDark) Color(0xFF0A0A0A) else Color(0xFFFFFFFF),
+            accentSoft = accent.copy(alpha = if (isDark) 0.22f else 0.12f),
+            onAccent = onAccent,
             buttonPrimaryBg = btn,
             buttonPrimaryText = onBtn,
             buttonSecondaryBorder = border,

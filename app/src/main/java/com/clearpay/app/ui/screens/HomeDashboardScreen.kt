@@ -36,6 +36,10 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.clearpay.app.data.db.PayPeriodStatus
@@ -61,12 +65,14 @@ import com.clearpay.app.ui.components.CleanPrimaryButton
 import com.clearpay.app.ui.components.CleanTextField
 import com.clearpay.app.ui.components.DualLineAreaChart
 import com.clearpay.app.ui.components.ExpandableSection
+import com.clearpay.app.ui.components.LiquidGlassSurface
 import com.clearpay.app.ui.components.OverlineLabel
 import com.clearpay.app.ui.components.StaggeredEntrance
 import com.clearpay.app.ui.components.StatusPill
 import com.clearpay.app.ui.components.formatMoney
 import com.clearpay.app.ui.icons.LucideIcons
 import com.clearpay.app.ui.theme.LocalClearPayColors
+import com.clearpay.app.ui.theme.LocalIosFeelEnabled
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -91,45 +97,62 @@ fun HomeDashboardScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Top App Bar
+        // Apple Large Title Bar + Floating Glass Toolbar
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    val subtitleText = when (settings.dashboardSubtitleStyle) {
-                        "EMPLOYER_WAGE" -> "${settings.employerName} · ${formatMoney(settings.hourlyWage, settings.currency, hidden)}/hr"
-                        "EMPLOYER_AGE" -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion} · AGE ${settings.age}"
-                        "CUSTOM" -> settings.customSubtitleTag.ifBlank { settings.employerName }
-                        else -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion}"
+            val subtitleText = when (settings.dashboardSubtitleStyle) {
+                "EMPLOYER_WAGE" -> "${settings.employerName} · ${formatMoney(settings.hourlyWage, settings.currency, hidden)}/hr"
+                "EMPLOYER_AGE" -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion} · Age ${settings.age}"
+                "CUSTOM" -> settings.customSubtitleTag.ifBlank { settings.employerName }
+                else -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion}"
+            }
+            val isBetaBuild = com.clearpay.app.BuildConfig.APPLICATION_ID.endsWith(".beta")
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isBetaBuild) {
+                        StatusPill("BETA", colors.accent, colors.accentSoft)
                     }
-                    OverlineLabel(subtitleText)
-                    Spacer(Modifier.height(2.dp))
-                    Text("ClearPay", style = MaterialTheme.typography.headlineLarge, color = colors.textPrimary)
+                    Text(
+                        text = subtitleText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconActionCircle(
-                        icon = if (hidden) LucideIcons.EyeOff else LucideIcons.Eye,
-                        onClick = { viewModel.updateSettings { it.copy(hideBalances = !it.hideBalances) } }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ClearPay",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = colors.textPrimary,
+                        maxLines = 1
                     )
-                    IconActionCircle(
-                        icon = LucideIcons.Search,
-                        onClick = { viewModel.pushOverlay(AppOverlayRoute.GlobalSearch) }
-                    )
-                    IconActionCircle(
-                        icon = LucideIcons.Bell,
-                        onClick = { viewModel.pushOverlay(AppOverlayRoute.WeeklyReport) }
-                    )
-                    IconActionCircle(
-                        icon = LucideIcons.Settings,
-                        onClick = { viewModel.pushOverlay(AppOverlayRoute.Settings) }
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconActionCircle(
+                            icon = if (hidden) LucideIcons.EyeOff else LucideIcons.Eye,
+                            onClick = { viewModel.updateSettings { it.copy(hideBalances = !it.hideBalances) } }
+                        )
+                        IconActionCircle(
+                            icon = LucideIcons.Search,
+                            onClick = { viewModel.pushOverlay(AppOverlayRoute.GlobalSearch) }
+                        )
+                        IconActionCircle(
+                            icon = LucideIcons.Bell,
+                            onClick = { viewModel.pushOverlay(AppOverlayRoute.WeeklyReport) }
+                        )
+                        IconActionCircle(
+                            icon = LucideIcons.Settings,
+                            onClick = { viewModel.pushOverlay(AppOverlayRoute.Settings) }
+                        )
+                    }
                 }
             }
         }
@@ -137,17 +160,28 @@ fun HomeDashboardScreen(
         // Demo indicator banner
         if (settings.demoDataActive) {
             item {
-                CleanCard(subtle = true, padding = 14.dp) {
+                val isBetaBuild = com.clearpay.app.BuildConfig.APPLICATION_ID.endsWith(".beta")
+                CleanCard(subtle = true, padding = 16.dp) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Sample demo data active", style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
-                            Text("Explore charts & workflows or remove anytime in Settings.", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                if (isBetaBuild) "Apple Design Beta · Sandbox Data" else "Sample demo data active",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = colors.textPrimary
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                if (isBetaBuild) "Isolated test environment. Your normal ClearPay data is untouched."
+                                else "Explore charts & workflows or clear anytime in Settings.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
                         }
-                        CleanGhostButton("Clear Demo", onClick = { viewModel.deleteDemoData() })
+                        CleanGhostButton(if (isBetaBuild) "Reset" else "Clear Demo", onClick = { viewModel.deleteDemoData() })
                     }
                 }
             }
@@ -224,92 +258,273 @@ fun HomeDashboardScreen(
             when (widgetId) {
                 DashboardWidgetId.BALANCE_SUMMARY -> item(key = widgetId.name) {
                     StaggeredEntrance(idx) {
-                        CleanCard(padding = 22.dp) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                OverlineLabel("BALANCE")
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(100.dp))
-                                        .background(colors.bgSubtle)
-                                        .border(1.dp, colors.border, RoundedCornerShape(100.dp))
-                                        .clickable { showBalanceSync = true }
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        "Sync / Adjust",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.accent
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            AnimatedCurrencyText(
-                                amount = summary.availableBalance,
-                                currency = settings.currency,
-                                hidden = hidden,
-                                style = MaterialTheme.typography.displayLarge
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Unified bank & wallet balance",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textMuted
-                            )
-                            if (summary.totalSavings > summary.availableBalance + 0.01) {
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = "Goals exceed balance by ${formatMoney(summary.totalSavings - summary.availableBalance, settings.currency, hidden)} · Tap Sync to update",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = colors.warning,
-                                    modifier = Modifier.clickable { showBalanceSync = true }
+                        val iosFeel = LocalIosFeelEnabled.current
+                        val isCupertino = colors.themeId == com.clearpay.app.ui.theme.AppThemeId.CUPERTINO
+                        val ratio = if (summary.availableBalance > 0.0) {
+                            (summary.totalSavings / summary.availableBalance).toFloat().coerceIn(0f, 1f)
+                        } else 0f
+
+                        if (iosFeel) {
+                            val cardGrad = if (isCupertino) {
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF0E1B42), Color(0xFF1D2961), Color(0xFF392166))
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    listOf(colors.buttonPrimaryBg, colors.accent.copy(alpha = 0.90f))
                                 )
                             }
-                            Spacer(Modifier.height(16.dp))
-                            HorizontalDivider(color = colors.border)
-                            Spacer(Modifier.height(14.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column {
-                                    OverlineLabel("SAFE TO SPEND")
-                                    Spacer(Modifier.height(4.dp))
-                                    AnimatedCurrencyText(
-                                        amount = summary.netWorth,
-                                        currency = settings.currency,
-                                        hidden = hidden,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = colors.textPrimary
-                                    )
+                            val cardFg = if (isCupertino) Color.White else colors.buttonPrimaryText
+                            val cardSubFg = if (isCupertino) Color(0xFFC7D2FE) else colors.buttonPrimaryText.copy(alpha = 0.78f)
+                            val goalHighlight = if (isCupertino) Color(0xFF4ADE80) else cardFg
+                            val viewGoalTint = if (isCupertino) Color(0xFF93C5FD) else cardSubFg
+                            val barFill = if (isCupertino) Color(0xFF4ADE80) else cardFg
+                            val barTrack = if (isCupertino) Color.White.copy(alpha = 0.18f) else cardFg.copy(alpha = 0.22f)
+                            val walletShape = RoundedCornerShape(26.dp)
+
+                            // Layered Apple Wallet Stack (back card lip + metallic frosted front card)
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(22.dp)
+                                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                                        .background(
+                                            if (isCupertino) Color(0xFF312E81).copy(alpha = 0.55f)
+                                            else colors.accent.copy(alpha = 0.35f)
+                                        )
+                                        .border(
+                                            width = 0.75.dp,
+                                            color = Color.White.copy(alpha = 0.28f),
+                                            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                                        )
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .fillMaxWidth()
+                                        .shadow(
+                                            elevation = if (colors.isDark) 20.dp else 14.dp,
+                                            shape = walletShape,
+                                            ambientColor = Color(0xFF1E1B4B).copy(alpha = 0.45f),
+                                            spotColor = Color(0xFF1E1B4B).copy(alpha = 0.45f)
+                                        )
+                                        .clip(walletShape)
+                                        .background(cardGrad)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)
+                                            )
+                                        )
+                                        .border(
+                                            width = 0.9.dp,
+                                            brush = Brush.verticalGradient(
+                                                listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.08f))
+                                            ),
+                                            shape = walletShape
+                                        )
+                                        .padding(22.dp)
+                                ) {
+                                    Column {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "CLEARPAY WALLET · ${settings.currency}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = cardSubFg
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(100.dp))
+                                                    .background(Color.White.copy(alpha = 0.16f))
+                                                    .border(0.7.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(100.dp))
+                                                    .clickable { showBalanceSync = true }
+                                                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Sync Balance",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = cardFg
+                                                )
+                                            }
+                                        }
+
+                                        Spacer(Modifier.height(10.dp))
+                                        AnimatedCurrencyText(
+                                            amount = summary.availableBalance,
+                                            currency = settings.currency,
+                                            hidden = hidden,
+                                            color = cardFg,
+                                            style = MaterialTheme.typography.displayLarge
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = "Unified bank & wallet balance",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = cardSubFg
+                                        )
+
+                                        if (summary.totalSavings > summary.availableBalance + 0.01) {
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(
+                                                text = "Goals exceed balance by ${formatMoney(summary.totalSavings - summary.availableBalance, settings.currency, hidden)} · Tap Sync",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFFFDE047),
+                                                modifier = Modifier.clickable { showBalanceSync = true }
+                                            )
+                                        }
+
+                                        Spacer(Modifier.height(16.dp))
+                                        AnimatedProgressBar(
+                                            progress = ratio,
+                                            height = 6.dp,
+                                            fillColor = barFill,
+                                            trackColor = barTrack
+                                        )
+                                        Spacer(Modifier.height(14.dp))
+
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Column {
+                                                Text("SAFE TO SPEND", style = MaterialTheme.typography.labelSmall, color = cardSubFg)
+                                                Spacer(Modifier.height(3.dp))
+                                                AnimatedCurrencyText(
+                                                    amount = summary.netWorth,
+                                                    currency = settings.currency,
+                                                    hidden = hidden,
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = cardFg
+                                                )
+                                                Text(
+                                                    text = if (summary.netWorth > 0.0) {
+                                                        "${formatMoney(summary.safeToSpendPerDay, settings.currency, hidden)}/day · ${max(1L, summary.daysUntilPayday)}d left"
+                                                    } else {
+                                                        "Unallocated cash"
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = cardSubFg
+                                                )
+                                            }
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                modifier = Modifier.clickable { viewModel.selectTab(MainTab.GOALS) }
+                                            ) {
+                                                Text("IN GOALS", style = MaterialTheme.typography.labelSmall, color = cardSubFg)
+                                                Spacer(Modifier.height(3.dp))
+                                                AnimatedCurrencyText(
+                                                    amount = summary.totalSavings,
+                                                    currency = settings.currency,
+                                                    hidden = hidden,
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = goalHighlight
+                                                )
+                                                Text(
+                                                    text = "View Goals ›",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = viewGoalTint
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // Classic Flat Precision Balance Card (preserves chosen theme)
+                            CleanCard(padding = 22.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OverlineLabel("AVAILABLE BALANCE · ${settings.currency}")
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(colors.bgSubtle)
+                                            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
+                                            .clickable { showBalanceSync = true }
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = "Sync Balance",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = colors.accent
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                AnimatedCurrencyText(
+                                    amount = summary.availableBalance,
+                                    currency = settings.currency,
+                                    hidden = hidden,
+                                    color = colors.textPrimary,
+                                    style = MaterialTheme.typography.displayLarge
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Unified bank & wallet balance",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary
+                                )
+                                if (summary.totalSavings > summary.availableBalance + 0.01) {
+                                    Spacer(Modifier.height(6.dp))
                                     Text(
-                                        text = if (summary.netWorth > 0.0) {
-                                            "${formatMoney(summary.safeToSpendPerDay, settings.currency, hidden)}/day · ${max(1L, summary.daysUntilPayday)}d left"
-                                        } else {
-                                            "Unallocated cash"
-                                        },
+                                        text = "Goals exceed balance by ${formatMoney(summary.totalSavings - summary.availableBalance, settings.currency, hidden)} · Tap Sync",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = colors.textMuted
+                                        color = colors.warning,
+                                        modifier = Modifier.clickable { showBalanceSync = true }
                                     )
                                 }
-                                Column(
-                                    horizontalAlignment = Alignment.End,
-                                    modifier = Modifier.clickable { viewModel.selectTab(MainTab.GOALS) }
-                                ) {
-                                    OverlineLabel("EARMARKED IN GOALS")
-                                    Spacer(Modifier.height(4.dp))
-                                    AnimatedCurrencyText(
-                                        amount = summary.totalSavings,
-                                        currency = settings.currency,
-                                        hidden = hidden,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = colors.positive
-                                    )
-                                    Text(
-                                        text = "Inside balance · View Goals",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colors.accent
-                                    )
+                                Spacer(Modifier.height(14.dp))
+                                AnimatedProgressBar(
+                                    progress = ratio,
+                                    height = 6.dp,
+                                    fillColor = colors.positive,
+                                    trackColor = colors.progressTrack
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column {
+                                        OverlineLabel("SAFE TO SPEND")
+                                        Spacer(Modifier.height(3.dp))
+                                        AnimatedCurrencyText(
+                                            amount = summary.netWorth,
+                                            currency = settings.currency,
+                                            hidden = hidden,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = colors.textPrimary
+                                        )
+                                        Text(
+                                            text = if (summary.netWorth > 0.0) {
+                                                "${formatMoney(summary.safeToSpendPerDay, settings.currency, hidden)}/day · ${max(1L, summary.daysUntilPayday)}d left"
+                                            } else "Unallocated cash",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                    Column(
+                                        horizontalAlignment = Alignment.End,
+                                        modifier = Modifier.clickable { viewModel.selectTab(MainTab.GOALS) }
+                                    ) {
+                                        OverlineLabel("IN GOALS")
+                                        Spacer(Modifier.height(3.dp))
+                                        AnimatedCurrencyText(
+                                            amount = summary.totalSavings,
+                                            currency = settings.currency,
+                                            hidden = hidden,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = colors.positive
+                                        )
+                                        Text(
+                                            text = "View Goals ›",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.accent
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -443,23 +658,34 @@ fun HomeDashboardScreen(
                             ChartRangeSelector(selected = selectedChartRange, onSelect = { selectedChartRange = it })
                             Spacer(Modifier.height(12.dp))
 
-                            // Chart type pills
-                            val chartTabs = listOf("Income vs Exp", "Savings", "Categories", "Hours")
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            // iOS Segmented Chart Type Track
+                            val chartTabs = listOf("Income", "Savings", "Categories", "Hours")
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(colors.bgSubtle)
+                                    .padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 chartTabs.forEachIndexed { tIdx, label ->
                                     val active = tIdx == selectedChartTab
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(if (active) colors.accentSoft else colors.bgSubtle)
-                                            .border(1.dp, if (active) colors.accent else colors.border, RoundedCornerShape(8.dp))
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (active) colors.card else Color.Transparent)
                                             .clickable { selectedChartTab = tIdx }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                                            .padding(vertical = 7.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             label,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = if (active) colors.accent else colors.textSecondary
+                                            style = MaterialTheme.typography.labelMedium.copy(
+                                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            color = if (active) colors.textPrimary else colors.textSecondary,
+                                            maxLines = 1
                                         )
                                     }
                                 }
@@ -625,7 +851,7 @@ fun HomeDashboardScreen(
             }
         }
 
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(108.dp)) }
     }
 
     if (showBalanceSync) {
@@ -919,16 +1145,15 @@ private fun IconActionCircle(
     onClick: () -> Unit
 ) {
     val colors = LocalClearPayColors.current
-    Box(
+    LiquidGlassSurface(
         modifier = Modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .background(colors.bgSubtle)
-            .border(1.dp, colors.border, CircleShape)
+            .size(44.dp)
             .clickable { onClick() },
-        contentAlignment = Alignment.Center
+        shape = CircleShape
     ) {
-        Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(19.dp))
+        }
     }
 }
 

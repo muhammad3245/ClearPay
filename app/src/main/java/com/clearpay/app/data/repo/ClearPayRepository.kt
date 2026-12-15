@@ -900,6 +900,85 @@ class ClearPayRepository(
     }
 
     /**
+     * Populates a standalone Beta sandbox dataset on first launch so testers can inspect
+     * all Apple HIG / Liquid Glass screens immediately without altering production data.
+     */
+    suspend fun seedBetaPreviewIfFresh() {
+        val existing = prefs.getSettings()
+        if (existing.onboardingCompleted) return
+        val today = LocalDate.now()
+        completeOnboarding(
+            employer = "Cupertino Goods",
+            hourlyWage = 21.50,
+            currency = "CAD",
+            province = CanadianProvince.AB,
+            payFrequency = PayFrequency.BIWEEKLY,
+            customDays = 14,
+            lastPayday = today.minusDays(8),
+            lastPaychequeAmount = 486.40,
+            lastPayPeriodHours = 24.0,
+            deductionMode = DeductionMode.ESTIMATED_CRA,
+            manualDeductionPct = 0.0,
+            availableMoney = 842.60,
+            currentSavings = 520.00,
+            goalName = "MacBook Air M4",
+            goalTarget = 1499.00,
+            seedDemoData = true,
+            countryRegion = "Canada",
+            age = 21,
+            paydayLagDays = 0
+        )
+        prefs.update {
+            it.copy(
+                themeId = com.clearpay.app.ui.theme.AppThemeId.CUPERTINO,
+                dashboardSubtitleStyle = "EMPLOYER_WAGE",
+                lastSeenVersionCode = 8
+            )
+        }
+        val extraShifts = listOf(
+            ShiftEntity(
+                dateIso = today.plusDays(4).toString(),
+                clockInMinutes = 13 * 60,
+                clockOutMinutes = 19 * 60,
+                breakMinutes = 30,
+                totalHours = 5.5,
+                hourlyWage = 21.50,
+                employer = "Cupertino Goods",
+                status = ShiftStatus.UPCOMING,
+                notes = "Afternoon floor shift (Beta Preview)",
+                isDemo = true
+            )
+        )
+        shiftDao.insertAll(extraShifts)
+        val extraTxs = listOf(
+            TransactionEntity(
+                title = "Blue Bottle Coffee",
+                amount = 6.75,
+                type = TransactionType.EXPENSE,
+                category = "Food",
+                paymentMethod = "Apple Pay",
+                dateIso = today.minusDays(6).toString(),
+                status = TransactionStatus.COMPLETED,
+                notes = "Beta sample",
+                isDemo = true
+            ),
+            TransactionEntity(
+                title = "Grocery Run",
+                amount = 48.20,
+                type = TransactionType.EXPENSE,
+                category = "Food",
+                paymentMethod = "Debit card",
+                dateIso = today.minusDays(3).toString(),
+                status = TransactionStatus.COMPLETED,
+                notes = "Beta sample",
+                isDemo = true
+            )
+        )
+        txDao.insertAll(extraTxs)
+        ensureAndRecalculatePayPeriods()
+    }
+
+    /**
      * Automatically transitions UPCOMING shifts to COMPLETED once their date/clock-out time has passed.
      */
     suspend fun autoCompletePastUpcomingShifts(settingsInput: UserSettings? = null) {
