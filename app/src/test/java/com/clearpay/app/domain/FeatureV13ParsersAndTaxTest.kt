@@ -171,4 +171,44 @@ class FeatureV13ParsersAndTaxTest {
         assertEquals(19.0, calc.eiDeduction, 0.01)
         assertEquals(788.50, calc.netPay, 0.01)
     }
+
+    @Test
+    fun `schedule OCR handles stacked date tiles, 2-line times, 24h military, duration, and ICS`() {
+        val frags = listOf(
+            // Stacked month/day tile + 2-line clock times
+            frag("DEC", 10f, 10f),
+            frag("14", 10f, 34f),
+            frag("4:00 P.M.", 140f, 34f),
+            frag("8:30 PM", 140f, 60f),
+
+            // 24h military range with break
+            frag("2026-12-15", 10f, 100f),
+            frag("1600 - 2100", 140f, 100f),
+            frag("30m break", 320f, 100f),
+
+            // Duration-only line
+            frag("Dec 16, 2026", 10f, 140f),
+            frag("5.5 hrs", 140f, 140f)
+        )
+        val res = ScheduleOcrParser.parseOcrFragments("workforce.png", frags, LocalDate.of(2026, 12, 13))
+        assertEquals(3, res.shifts.size)
+        assertEquals(4.5, res.shifts[0].totalHours, 0.01)
+        assertEquals(4.5, res.shifts[1].totalHours, 0.01)
+        assertEquals(30, res.shifts[1].breakMinutes)
+        assertEquals(5.5, res.shifts[2].totalHours, 0.01)
+
+        val ics = """
+            BEGIN:VCALENDAR
+            BEGIN:VEVENT
+            SUMMARY:Work Shift
+            DTSTART:20261218T160000
+            DTEND:20261218T210000
+            END:VEVENT
+            END:VCALENDAR
+        """.trimIndent().split("\n").mapIndexed { idx, line -> frag(line.trim(), 0f, idx * 22f) }
+        val icsRes = ScheduleOcrParser.parseOcrFragments("shifts.ics", ics)
+        assertEquals(1, icsRes.shifts.size)
+        assertEquals(LocalDate.of(2026, 12, 18), icsRes.shifts[0].date)
+        assertEquals(5.0, icsRes.shifts[0].totalHours, 0.01)
+    }
 }

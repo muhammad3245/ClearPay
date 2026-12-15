@@ -87,6 +87,7 @@ import com.clearpay.app.ui.icons.LucideIcons
 import com.clearpay.app.ui.theme.AppThemeId
 import com.clearpay.app.ui.theme.AppearanceMode
 import com.clearpay.app.ui.theme.LocalClearPayColors
+import com.clearpay.app.ui.theme.LocalIosFeelEnabled
 import com.clearpay.app.ui.theme.ThemeCatalog
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -117,11 +118,51 @@ fun SettingsMenuScreen(
             OverlineLabel("APPEARANCE & TYPOGRAPHY")
             Spacer(Modifier.height(6.dp))
             CleanCard(padding = 4.dp) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { viewModel.setIosFeelEnabled(!settings.iosFeelEnabled) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val iosFeelActive = LocalIosFeelEnabled.current
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (iosFeelActive) Color(0xFF0A84FF) else colors.bgSubtle),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            LucideIcons.Sparkles,
+                            contentDescription = null,
+                            tint = if (iosFeelActive) Color.White else colors.accent,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Toggle iOS Feel", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            if (settings.iosFeelEnabled) "Frosted glass, Wallet & Liquid dock on · keeps active theme"
+                            else "Off · Classic flat Wealthsimple cards",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    CupertinoSwitch(
+                        checked = settings.iosFeelEnabled,
+                        onCheckedChange = { viewModel.setIosFeelEnabled(it) }
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(start = 62.dp), color = colors.border.copy(alpha = 0.55f))
                 SettingsNavRow(
                     icon = LucideIcons.Palette,
                     badgeColor = Color(0xFF5E5CE6),
                     title = "Themes & Appearance",
-                    subtitle = "${settings.themeId.title} · ${settings.appearanceMode.label} · 19 themes",
+                    subtitle = "${settings.themeId.title} · ${settings.appearanceMode.label} · ${AppThemeId.entries.size} themes",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.ThemeSelector) }
                 )
                 HorizontalDivider(modifier = Modifier.padding(start = 62.dp), color = colors.border.copy(alpha = 0.55f))
@@ -200,6 +241,7 @@ private fun SettingsNavRow(
     onClick: () -> Unit
 ) {
     val colors = LocalClearPayColors.current
+    val iosFeel = LocalIosFeelEnabled.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -211,10 +253,19 @@ private fun SettingsNavRow(
             modifier = Modifier
                 .size(34.dp)
                 .clip(RoundedCornerShape(9.dp))
-                .background(badgeColor),
+                .background(if (iosFeel) badgeColor else colors.bgSubtle)
+                .then(
+                    if (!iosFeel) Modifier.border(1.dp, colors.border, RoundedCornerShape(9.dp))
+                    else Modifier
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (iosFeel) Color.White else colors.accent,
+                modifier = Modifier.size(18.dp)
+            )
         }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -253,7 +304,36 @@ fun ThemeSelectorScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            OverlayTopBar("18 COORDINATED PALETTES", "Themes & Appearance", onBack)
+            OverlayTopBar("${AppThemeId.entries.size} COORDINATED PALETTES", "Themes & Appearance", onBack)
+        }
+
+        // Toggle iOS Feel concurrently over ANY theme
+        item {
+            CleanCard(
+                padding = 16.dp,
+                onClick = { viewModel.setIosFeelEnabled(!settings.iosFeelEnabled) }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Toggle iOS Feel", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            "Applies frosted glass, Apple Wallet hero card & Liquid Glass dock while concurrently keeping your current theme (${settings.themeId.title}).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    CupertinoSwitch(
+                        checked = settings.iosFeelEnabled,
+                        onCheckedChange = { viewModel.setIosFeelEnabled(it) }
+                    )
+                }
+            }
         }
 
         // Appearance Mode (Light / Dark / System Default)
@@ -288,99 +368,141 @@ fun ThemeSelectorScreen(
 
         // Interactive Theme Preview Card
         item {
-            OverlineLabel("INTERACTIVE PREVIEW — ${previewThemeId.title.uppercase()}")
+            val iosFeelPreview = settings.iosFeelEnabled
+            OverlineLabel(
+                "INTERACTIVE PREVIEW — ${previewThemeId.title.uppercase()}" +
+                    if (iosFeelPreview) " + iOS FEEL" else " · CLASSIC"
+            )
             Spacer(Modifier.height(8.dp))
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(if (iosFeelPreview) 22.dp else 12.dp))
                     .background(previewPalette.bg)
-                    .border(1.dp, previewPalette.border, RoundedCornerShape(12.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .border(1.dp, previewPalette.border, RoundedCornerShape(if (iosFeelPreview) 22.dp else 12.dp))
             ) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Dashboard Preview", style = MaterialTheme.typography.labelSmall, color = previewPalette.textMuted)
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(100.dp))
-                            .background(previewPalette.accentSoft)
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                    ) {
-                        Text(previewThemeId.title, style = MaterialTheme.typography.labelSmall, color = previewPalette.accent)
+                if (iosFeelPreview && !(previewThemeId == AppThemeId.OLED_BLACK && previewPalette.isDark)) {
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        val orb = if (previewThemeId == AppThemeId.CUPERTINO) {
+                            Color(0xFF4338CA).copy(alpha = if (previewPalette.isDark) 0.34f else 0.22f)
+                        } else {
+                            previewPalette.accent.copy(alpha = if (previewPalette.isDark) 0.24f else 0.16f)
+                        }
+                        drawCircle(
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colors = listOf(orb, Color.Transparent),
+                                center = Offset(size.width * 0.85f, size.height * 0.15f),
+                                radius = size.width * 0.7f
+                            ),
+                            radius = size.width * 0.7f,
+                            center = Offset(size.width * 0.85f, size.height * 0.15f)
+                        )
                     }
                 }
-                // Balance card preview
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(previewPalette.card)
-                        .border(1.dp, previewPalette.border, RoundedCornerShape(10.dp))
-                        .padding(12.dp)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("AVAILABLE BALANCE", style = MaterialTheme.typography.labelSmall, color = previewPalette.textMuted)
-                    Text("$428.50 CAD", style = MaterialTheme.typography.headlineMedium, color = previewPalette.textPrimary)
-                    Spacer(Modifier.height(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(RoundedCornerShape(100.dp))
-                            .background(previewPalette.progressTrack)
-                    ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (iosFeelPreview) "Dashboard Preview · iOS Glass" else "Dashboard Preview · Classic",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = previewPalette.textMuted
+                        )
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth(0.62f)
+                                .clip(RoundedCornerShape(100.dp))
+                                .background(previewPalette.accentSoft)
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text(previewThemeId.title, style = MaterialTheme.typography.labelSmall, color = previewPalette.accent)
+                        }
+                    }
+                    // Balance card preview
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(if (iosFeelPreview) 16.dp else 10.dp))
+                            .background(
+                                if (iosFeelPreview) previewPalette.card.copy(alpha = if (previewPalette.isDark) 0.74f else 0.82f)
+                                else previewPalette.card
+                            )
+                            .border(
+                                1.dp,
+                                if (iosFeelPreview) Color.White.copy(alpha = if (previewPalette.isDark) 0.20f else 0.75f)
+                                else previewPalette.border,
+                                RoundedCornerShape(if (iosFeelPreview) 16.dp else 10.dp)
+                            )
+                            .padding(12.dp)
+                    ) {
+                        Text("AVAILABLE BALANCE", style = MaterialTheme.typography.labelSmall, color = previewPalette.textMuted)
+                        Text("$428.50 CAD", style = MaterialTheme.typography.headlineMedium, color = previewPalette.textPrimary)
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(100.dp))
-                                .background(previewPalette.progressFill)
-                        )
+                                .background(previewPalette.progressTrack)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.62f)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(100.dp))
+                                    .background(previewPalette.progressFill)
+                            )
+                        }
                     }
-                }
-                // Mini chart preview
-                Canvas(modifier = Modifier.fillMaxWidth().height(42.dp)) {
-                    val pts = listOf(0.75f, 0.55f, 0.62f, 0.35f, 0.42f, 0.15f)
-                    val path = Path()
-                    pts.forEachIndexed { idx, yFrac ->
-                        val x = (idx.toFloat() / (pts.size - 1)) * size.width
-                        val y = size.height * yFrac
-                        if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    // Mini chart preview
+                    Canvas(modifier = Modifier.fillMaxWidth().height(42.dp)) {
+                        val pts = listOf(0.75f, 0.55f, 0.62f, 0.35f, 0.42f, 0.15f)
+                        val path = Path()
+                        pts.forEachIndexed { idx, yFrac ->
+                            val x = (idx.toFloat() / (pts.size - 1)) * size.width
+                            val y = size.height * yFrac
+                            if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                        }
+                        drawPath(path, previewPalette.chartIncome, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+                        drawLine(previewPalette.chartGrid, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
                     }
-                    drawPath(path, previewPalette.chartIncome, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-                    drawLine(previewPalette.chartGrid, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
-                }
-                // Sample Nav Bar preview
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(previewPalette.navBg)
-                        .border(1.dp, previewPalette.border, RoundedCornerShape(8.dp))
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
-                    listOf("Home", "Shifts", "Activity", "Budgets", "Goals").forEachIndexed { i, label ->
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (i == 0) previewPalette.navSelected else previewPalette.navUnselected
-                        )
+                    // Sample Nav Bar preview
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(if (iosFeelPreview) 100.dp else 8.dp))
+                            .background(
+                                if (iosFeelPreview) previewPalette.navBg.copy(alpha = 0.78f)
+                                else previewPalette.navBg
+                            )
+                            .border(1.dp, previewPalette.border, RoundedCornerShape(if (iosFeelPreview) 100.dp else 8.dp))
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        listOf("Home", "Shifts", "Activity", "Budgets", "Goals").forEachIndexed { i, label ->
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (i == 0) previewPalette.navSelected else previewPalette.navUnselected
+                            )
+                        }
                     }
-                }
 
-                if (previewThemeId != settings.themeId) {
-                    CleanPrimaryButton(
-                        text = "Apply ${previewThemeId.title} Theme",
-                        onClick = { viewModel.setTheme(previewThemeId) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (previewThemeId != settings.themeId) {
+                        CleanPrimaryButton(
+                            text = "Apply ${previewThemeId.title} Theme",
+                            onClick = { viewModel.setTheme(previewThemeId) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
 
         item {
-            OverlineLabel("ALL 18 THEMES (TAP TO PREVIEW & APPLY)")
+            OverlineLabel("ALL ${AppThemeId.entries.size} THEMES (TAP TO PREVIEW & APPLY)")
         }
 
         items(AppThemeId.entries, key = { it.name }) { theme ->

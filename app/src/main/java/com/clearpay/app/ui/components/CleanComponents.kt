@@ -79,6 +79,7 @@ import com.clearpay.app.ui.theme.AppThemeId
 import com.clearpay.app.ui.theme.JetBrainsMonoFamily
 import com.clearpay.app.ui.theme.LocalClearPayColors
 import com.clearpay.app.ui.theme.LocalHapticsEnabled
+import com.clearpay.app.ui.theme.LocalIosFeelEnabled
 import com.clearpay.app.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
@@ -126,29 +127,30 @@ fun OverlineLabel(
 @Composable
 fun AppleAtmosphericCanvas(modifier: Modifier = Modifier) {
     val colors = LocalClearPayColors.current
+    val iosFeel = LocalIosFeelEnabled.current
     Canvas(modifier = modifier.fillMaxSize()) {
         drawRect(color = colors.bg)
-        if (colors.themeId == AppThemeId.OLED_BLACK && colors.isDark) {
+        if (!iosFeel || (colors.themeId == AppThemeId.OLED_BLACK && colors.isDark)) {
             return@Canvas
         }
         val isCupertino = colors.themeId == AppThemeId.CUPERTINO
         val orb1 = when {
             isCupertino && colors.isDark -> Color(0xFF4338CA).copy(alpha = 0.34f) // Deep Indigo
             isCupertino -> Color(0xFF818CF8).copy(alpha = 0.22f) // Soft Periwinkle Mist
-            colors.isDark -> colors.accent.copy(alpha = 0.20f)
-            else -> colors.accent.copy(alpha = 0.13f)
+            colors.isDark -> colors.accent.copy(alpha = 0.24f)
+            else -> colors.accent.copy(alpha = 0.16f)
         }
         val orb2 = when {
             isCupertino && colors.isDark -> Color(0xFF0A84FF).copy(alpha = 0.24f) // Sapphire Blue
             isCupertino -> Color(0xFF38BDF8).copy(alpha = 0.18f) // Cool Sky Mist
-            colors.isDark -> colors.chartHours.copy(alpha = 0.14f)
-            else -> colors.chartHours.copy(alpha = 0.10f)
+            colors.isDark -> colors.chartHours.copy(alpha = 0.18f)
+            else -> colors.chartHours.copy(alpha = 0.12f)
         }
         val orb3 = when {
             isCupertino && colors.isDark -> Color(0xFF6D28D9).copy(alpha = 0.22f) // Deep Purple
             isCupertino -> Color(0xFFC4B5FD).copy(alpha = 0.22f) // Soft Lavender Mist
-            colors.isDark -> colors.positive.copy(alpha = 0.10f)
-            else -> colors.positive.copy(alpha = 0.08f)
+            colors.isDark -> colors.positive.copy(alpha = 0.12f)
+            else -> colors.positive.copy(alpha = 0.09f)
         }
 
         drawCircle(
@@ -309,6 +311,7 @@ fun CleanCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalClearPayColors.current
+    val iosFeel = LocalIosFeelEnabled.current
     val reducedMotion = LocalReducedMotion.current
     val hapticsEnabled = LocalHapticsEnabled.current
     val haptic = LocalHapticFeedback.current
@@ -319,18 +322,27 @@ fun CleanCard(
         animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
         label = "cardScale"
     )
-    val cardShape = RoundedCornerShape(22.dp)
-    val surfaceBg = if (subtle) {
-        colors.bgSubtle.copy(alpha = if (colors.isDark) 0.68f else 0.74f)
+    val cardShape = RoundedCornerShape(if (iosFeel) 22.dp else 12.dp)
+    val surfaceBg = if (iosFeel) {
+        if (subtle) {
+            colors.bgSubtle.copy(alpha = if (colors.isDark) 0.68f else 0.74f)
+        } else {
+            colors.card.copy(alpha = if (colors.isDark) 0.72f else 0.82f)
+        }
     } else {
-        colors.card.copy(alpha = if (colors.isDark) 0.72f else 0.82f)
+        if (subtle) colors.bgSubtle else colors.card
     }
-    val specBorder = Brush.verticalGradient(
-        listOf(
-            if (colors.isDark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f),
-            colors.border.copy(alpha = if (colors.isDark) 0.45f else 0.48f)
+    val borderStroke = if (iosFeel) {
+        val specBorder = Brush.verticalGradient(
+            listOf(
+                if (colors.isDark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f),
+                colors.border.copy(alpha = if (colors.isDark) 0.45f else 0.48f)
+            )
         )
-    )
+        BorderStroke(0.8.dp, specBorder)
+    } else {
+        BorderStroke(1.dp, colors.border)
+    }
 
     Surface(
         modifier = modifier
@@ -350,8 +362,8 @@ fun CleanCard(
             ),
         shape = cardShape,
         color = surfaceBg,
-        border = BorderStroke(0.8.dp, specBorder),
-        shadowElevation = if (!subtle && !colors.isDark) 2.dp else 0.dp
+        border = borderStroke,
+        shadowElevation = if (iosFeel && !subtle && !colors.isDark) 2.dp else 0.dp
     ) {
         Column(
             modifier = Modifier.padding(padding),

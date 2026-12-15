@@ -185,7 +185,7 @@ fun ShiftsScreen(
                         Text("Import Schedule Screenshot", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            "Upload a screenshot or PDF of your work schedule to batch-add shifts and detect breaks.",
+                            "Upload a screenshot, PDF, ICS calendar, or schedule text file to batch-add shifts and detect breaks.",
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary
                         )
@@ -196,7 +196,7 @@ fun ShiftsScreen(
                         icon = LucideIcons.Download,
                         onClick = {
                             if (!isScanningSchedule) {
-                                scheduleLauncher.launch(arrayOf("image/*", "application/pdf", "*/*"))
+                                scheduleLauncher.launch(arrayOf("image/*", "application/pdf", "text/calendar", "text/csv", "text/plain", "*/*"))
                             }
                         }
                     )

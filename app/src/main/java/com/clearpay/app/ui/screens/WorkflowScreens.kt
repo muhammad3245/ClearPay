@@ -60,6 +60,7 @@ import com.clearpay.app.ui.components.StatusPill
 import com.clearpay.app.ui.components.formatMoney
 import com.clearpay.app.ui.icons.LucideIcons
 import com.clearpay.app.ui.theme.LocalClearPayColors
+import com.clearpay.app.ui.theme.LocalIosFeelEnabled
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -73,19 +74,34 @@ fun OverlayTopBar(
     onBack: () -> Unit
 ) {
     val colors = LocalClearPayColors.current
+    val iosFeel = LocalIosFeelEnabled.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        LiquidGlassSurface(
-            modifier = Modifier
-                .size(42.dp)
-                .clickable { onBack() },
-            shape = CircleShape
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (iosFeel) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clickable { onBack() },
+                shape = CircleShape
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(LucideIcons.ChevronLeft, contentDescription = "Back", tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(colors.bgSubtle)
+                    .border(1.dp, colors.border, RoundedCornerShape(8.dp))
+                    .clickable { onBack() },
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(LucideIcons.ChevronLeft, contentDescription = "Back", tint = colors.textPrimary, modifier = Modifier.size(20.dp))
             }
         }

@@ -72,6 +72,7 @@ import com.clearpay.app.ui.components.StatusPill
 import com.clearpay.app.ui.components.formatMoney
 import com.clearpay.app.ui.icons.LucideIcons
 import com.clearpay.app.ui.theme.LocalClearPayColors
+import com.clearpay.app.ui.theme.LocalIosFeelEnabled
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -244,169 +245,272 @@ fun HomeDashboardScreen(
             when (widgetId) {
                 DashboardWidgetId.BALANCE_SUMMARY -> item(key = widgetId.name) {
                     StaggeredEntrance(idx) {
+                        val iosFeel = LocalIosFeelEnabled.current
                         val isCupertino = colors.themeId == com.clearpay.app.ui.theme.AppThemeId.CUPERTINO
-                        val cardGrad = if (isCupertino) {
-                            Brush.linearGradient(
-                                listOf(Color(0xFF0E1B42), Color(0xFF1D2961), Color(0xFF392166))
-                            )
-                        } else {
-                            Brush.linearGradient(
-                                listOf(colors.buttonPrimaryBg, colors.accent.copy(alpha = 0.88f))
-                            )
-                        }
-                        val cardFg = if (isCupertino) Color.White else colors.buttonPrimaryText
-                        val cardSubFg = if (isCupertino) Color(0xFFC7D2FE) else colors.buttonPrimaryText.copy(alpha = 0.78f)
-                        val walletShape = RoundedCornerShape(26.dp)
+                        val ratio = if (summary.availableBalance > 0.0) {
+                            (summary.totalSavings / summary.availableBalance).toFloat().coerceIn(0f, 1f)
+                        } else 0f
 
-                        // Layered Apple Wallet Stack (back card lip + metallic frosted front card)
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .height(22.dp)
-                                    .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                                    .background(
-                                        if (isCupertino) Color(0xFF312E81).copy(alpha = 0.55f)
-                                        else colors.accent.copy(alpha = 0.35f)
-                                    )
-                                    .border(
-                                        width = 0.75.dp,
-                                        color = Color.White.copy(alpha = 0.28f),
-                                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-                                    )
-                            )
+                        if (iosFeel) {
+                            val cardGrad = if (isCupertino) {
+                                Brush.linearGradient(
+                                    listOf(Color(0xFF0E1B42), Color(0xFF1D2961), Color(0xFF392166))
+                                )
+                            } else {
+                                Brush.linearGradient(
+                                    listOf(colors.buttonPrimaryBg, colors.accent.copy(alpha = 0.90f))
+                                )
+                            }
+                            val cardFg = if (isCupertino) Color.White else colors.buttonPrimaryText
+                            val cardSubFg = if (isCupertino) Color(0xFFC7D2FE) else colors.buttonPrimaryText.copy(alpha = 0.78f)
+                            val goalHighlight = if (isCupertino) Color(0xFF4ADE80) else cardFg
+                            val viewGoalTint = if (isCupertino) Color(0xFF93C5FD) else cardSubFg
+                            val barFill = if (isCupertino) Color(0xFF4ADE80) else cardFg
+                            val barTrack = if (isCupertino) Color.White.copy(alpha = 0.18f) else cardFg.copy(alpha = 0.22f)
+                            val walletShape = RoundedCornerShape(26.dp)
 
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 8.dp)
-                                    .fillMaxWidth()
-                                    .shadow(
-                                        elevation = if (colors.isDark) 20.dp else 14.dp,
-                                        shape = walletShape,
-                                        ambientColor = Color(0xFF1E1B4B).copy(alpha = 0.45f),
-                                        spotColor = Color(0xFF1E1B4B).copy(alpha = 0.45f)
-                                    )
-                                    .clip(walletShape)
-                                    .background(cardGrad)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)
+                            // Layered Apple Wallet Stack (back card lip + metallic frosted front card)
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp)
+                                        .height(22.dp)
+                                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                                        .background(
+                                            if (isCupertino) Color(0xFF312E81).copy(alpha = 0.55f)
+                                            else colors.accent.copy(alpha = 0.35f)
                                         )
-                                    )
-                                    .border(
-                                        width = 0.9.dp,
-                                        brush = Brush.verticalGradient(
-                                            listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.08f))
-                                        ),
-                                        shape = walletShape
-                                    )
-                                    .padding(22.dp)
-                            ) {
-                                Column {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "CLEARPAY WALLET · ${settings.currency}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = cardSubFg
+                                        .border(
+                                            width = 0.75.dp,
+                                            color = Color.White.copy(alpha = 0.28f),
+                                            shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
                                         )
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(100.dp))
-                                                .background(Color.White.copy(alpha = 0.16f))
-                                                .border(0.7.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(100.dp))
-                                                .clickable { showBalanceSync = true }
-                                                .padding(horizontal = 12.dp, vertical = 5.dp)
+                                )
+
+                                Box(
+                                    modifier = Modifier
+                                        .padding(top = 8.dp)
+                                        .fillMaxWidth()
+                                        .shadow(
+                                            elevation = if (colors.isDark) 20.dp else 14.dp,
+                                            shape = walletShape,
+                                            ambientColor = Color(0xFF1E1B4B).copy(alpha = 0.45f),
+                                            spotColor = Color(0xFF1E1B4B).copy(alpha = 0.45f)
+                                        )
+                                        .clip(walletShape)
+                                        .background(cardGrad)
+                                        .background(
+                                            Brush.verticalGradient(
+                                                listOf(Color.White.copy(alpha = 0.14f), Color.Transparent)
+                                            )
+                                        )
+                                        .border(
+                                            width = 0.9.dp,
+                                            brush = Brush.verticalGradient(
+                                                listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.08f))
+                                            ),
+                                            shape = walletShape
+                                        )
+                                        .padding(22.dp)
+                                ) {
+                                    Column {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = "Sync Balance",
-                                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                                color = cardFg
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(Modifier.height(10.dp))
-                                    AnimatedCurrencyText(
-                                        amount = summary.availableBalance,
-                                        currency = settings.currency,
-                                        hidden = hidden,
-                                        color = cardFg,
-                                        style = MaterialTheme.typography.displayLarge
-                                    )
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = "Unified bank & wallet balance",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = cardSubFg
-                                    )
-
-                                    if (summary.totalSavings > summary.availableBalance + 0.01) {
-                                        Spacer(Modifier.height(6.dp))
-                                        Text(
-                                            text = "Goals exceed balance by ${formatMoney(summary.totalSavings - summary.availableBalance, settings.currency, hidden)} · Tap Sync",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color(0xFFFDE047),
-                                            modifier = Modifier.clickable { showBalanceSync = true }
-                                        )
-                                    }
-
-                                    Spacer(Modifier.height(16.dp))
-                                    val ratio = if (summary.availableBalance > 0.0) {
-                                        (summary.totalSavings / summary.availableBalance).toFloat().coerceIn(0f, 1f)
-                                    } else 0f
-                                    AnimatedProgressBar(
-                                        progress = ratio,
-                                        height = 6.dp,
-                                        fillColor = Color(0xFF4ADE80),
-                                        trackColor = Color.White.copy(alpha = 0.18f)
-                                    )
-                                    Spacer(Modifier.height(14.dp))
-
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                        Column {
-                                            Text("SAFE TO SPEND", style = MaterialTheme.typography.labelSmall, color = cardSubFg)
-                                            Spacer(Modifier.height(3.dp))
-                                            AnimatedCurrencyText(
-                                                amount = summary.netWorth,
-                                                currency = settings.currency,
-                                                hidden = hidden,
-                                                style = MaterialTheme.typography.titleLarge,
-                                                color = cardFg
-                                            )
-                                            Text(
-                                                text = if (summary.netWorth > 0.0) {
-                                                    "${formatMoney(summary.safeToSpendPerDay, settings.currency, hidden)}/day · ${max(1L, summary.daysUntilPayday)}d left"
-                                                } else {
-                                                    "Unallocated cash"
-                                                },
+                                                text = "CLEARPAY WALLET · ${settings.currency}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = cardSubFg
                                             )
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(100.dp))
+                                                    .background(Color.White.copy(alpha = 0.16f))
+                                                    .border(0.7.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(100.dp))
+                                                    .clickable { showBalanceSync = true }
+                                                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Sync Balance",
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    color = cardFg
+                                                )
+                                            }
                                         }
-                                        Column(
-                                            horizontalAlignment = Alignment.End,
-                                            modifier = Modifier.clickable { viewModel.selectTab(MainTab.GOALS) }
-                                        ) {
-                                            Text("IN GOALS", style = MaterialTheme.typography.labelSmall, color = cardSubFg)
-                                            Spacer(Modifier.height(3.dp))
-                                            AnimatedCurrencyText(
-                                                amount = summary.totalSavings,
-                                                currency = settings.currency,
-                                                hidden = hidden,
-                                                style = MaterialTheme.typography.titleLarge,
-                                                color = Color(0xFF4ADE80)
-                                            )
+
+                                        Spacer(Modifier.height(10.dp))
+                                        AnimatedCurrencyText(
+                                            amount = summary.availableBalance,
+                                            currency = settings.currency,
+                                            hidden = hidden,
+                                            color = cardFg,
+                                            style = MaterialTheme.typography.displayLarge
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = "Unified bank & wallet balance",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = cardSubFg
+                                        )
+
+                                        if (summary.totalSavings > summary.availableBalance + 0.01) {
+                                            Spacer(Modifier.height(6.dp))
                                             Text(
-                                                text = "View Goals ›",
+                                                text = "Goals exceed balance by ${formatMoney(summary.totalSavings - summary.availableBalance, settings.currency, hidden)} · Tap Sync",
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = Color(0xFF93C5FD)
+                                                color = Color(0xFFFDE047),
+                                                modifier = Modifier.clickable { showBalanceSync = true }
                                             )
                                         }
+
+                                        Spacer(Modifier.height(16.dp))
+                                        AnimatedProgressBar(
+                                            progress = ratio,
+                                            height = 6.dp,
+                                            fillColor = barFill,
+                                            trackColor = barTrack
+                                        )
+                                        Spacer(Modifier.height(14.dp))
+
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                            Column {
+                                                Text("SAFE TO SPEND", style = MaterialTheme.typography.labelSmall, color = cardSubFg)
+                                                Spacer(Modifier.height(3.dp))
+                                                AnimatedCurrencyText(
+                                                    amount = summary.netWorth,
+                                                    currency = settings.currency,
+                                                    hidden = hidden,
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = cardFg
+                                                )
+                                                Text(
+                                                    text = if (summary.netWorth > 0.0) {
+                                                        "${formatMoney(summary.safeToSpendPerDay, settings.currency, hidden)}/day · ${max(1L, summary.daysUntilPayday)}d left"
+                                                    } else {
+                                                        "Unallocated cash"
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = cardSubFg
+                                                )
+                                            }
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                modifier = Modifier.clickable { viewModel.selectTab(MainTab.GOALS) }
+                                            ) {
+                                                Text("IN GOALS", style = MaterialTheme.typography.labelSmall, color = cardSubFg)
+                                                Spacer(Modifier.height(3.dp))
+                                                AnimatedCurrencyText(
+                                                    amount = summary.totalSavings,
+                                                    currency = settings.currency,
+                                                    hidden = hidden,
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    color = goalHighlight
+                                                )
+                                                Text(
+                                                    text = "View Goals ›",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = viewGoalTint
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            // Classic Flat Precision Balance Card (preserves chosen theme)
+                            CleanCard(padding = 22.dp) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OverlineLabel("AVAILABLE BALANCE · ${settings.currency}")
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(colors.bgSubtle)
+                                            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
+                                            .clickable { showBalanceSync = true }
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = "Sync Balance",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = colors.accent
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                                AnimatedCurrencyText(
+                                    amount = summary.availableBalance,
+                                    currency = settings.currency,
+                                    hidden = hidden,
+                                    color = colors.textPrimary,
+                                    style = MaterialTheme.typography.displayLarge
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Unified bank & wallet balance",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary
+                                )
+                                if (summary.totalSavings > summary.availableBalance + 0.01) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = "Goals exceed balance by ${formatMoney(summary.totalSavings - summary.availableBalance, settings.currency, hidden)} · Tap Sync",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colors.warning,
+                                        modifier = Modifier.clickable { showBalanceSync = true }
+                                    )
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                AnimatedProgressBar(
+                                    progress = ratio,
+                                    height = 6.dp,
+                                    fillColor = colors.positive,
+                                    trackColor = colors.progressTrack
+                                )
+                                Spacer(Modifier.height(14.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column {
+                                        OverlineLabel("SAFE TO SPEND")
+                                        Spacer(Modifier.height(3.dp))
+                                        AnimatedCurrencyText(
+                                            amount = summary.netWorth,
+                                            currency = settings.currency,
+                                            hidden = hidden,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = colors.textPrimary
+                                        )
+                                        Text(
+                                            text = if (summary.netWorth > 0.0) {
+                                                "${formatMoney(summary.safeToSpendPerDay, settings.currency, hidden)}/day · ${max(1L, summary.daysUntilPayday)}d left"
+                                            } else "Unallocated cash",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.textSecondary
+                                        )
+                                    }
+                                    Column(
+                                        horizontalAlignment = Alignment.End,
+                                        modifier = Modifier.clickable { viewModel.selectTab(MainTab.GOALS) }
+                                    ) {
+                                        OverlineLabel("IN GOALS")
+                                        Spacer(Modifier.height(3.dp))
+                                        AnimatedCurrencyText(
+                                            amount = summary.totalSavings,
+                                            currency = settings.currency,
+                                            hidden = hidden,
+                                            style = MaterialTheme.typography.titleLarge,
+                                            color = colors.positive
+                                        )
+                                        Text(
+                                            text = "View Goals ›",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colors.accent
+                                        )
                                     }
                                 }
                             }

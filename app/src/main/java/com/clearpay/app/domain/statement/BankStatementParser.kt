@@ -61,6 +61,20 @@ data class StatementParseResult(
  */
 object BankStatementParser {
 
+    fun decodeTextBytes(bytes: ByteArray): String {
+        if (bytes.size >= 2) {
+            val b0 = bytes[0].toInt() and 0xFF
+            val b1 = bytes[1].toInt() and 0xFF
+            if (b0 == 0xFF && b1 == 0xFE) {
+                return String(bytes, 2, bytes.size - 2, Charsets.UTF_16LE).removePrefix("\uFEFF")
+            }
+            if (b0 == 0xFE && b1 == 0xFF) {
+                return String(bytes, 2, bytes.size - 2, Charsets.UTF_16BE).removePrefix("\uFEFF")
+            }
+        }
+        return bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
+    }
+
     fun parseBytes(
         fileName: String,
         bytes: ByteArray,
@@ -71,10 +85,14 @@ object BankStatementParser {
             (bytes.size >= 4 && bytes[0] == '%'.code.toByte() && bytes[1] == 'P'.code.toByte() &&
                 bytes[2] == 'D'.code.toByte() && bytes[3] == 'F'.code.toByte())
 
-        val rawText = if (!isPdf) bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF") else ""
+        val rawText = if (!isPdf) decodeTextBytes(bytes) else ""
         val isOfx = !isPdf && (
             lowerName.endsWith(".ofx") || lowerName.endsWith(".qfx") ||
                 rawText.contains("<STMTTRN>", ignoreCase = true)
+            )
+        val isHtml = !isPdf && !isOfx && (
+            lowerName.endsWith(".html") || lowerName.endsWith(".htm") ||
+                rawText.contains("<html", ignoreCase = true) || rawText.contains("<tr", ignoreCase = true)
             )
 
         val format: StatementFormat
@@ -94,9 +112,21 @@ object BankStatementParser {
                 format = StatementFormat.OFX_QFX
                 rawRows = parseOfxContent(rawText)
             }
+            isHtml -> {
+                format = StatementFormat.CSV
+                val stripped = rawText
+                    .replace(Regex("</t[dh]>", RegexOption.IGNORE_CASE), " | ")
+                    .replace(Regex("</tr>|<br\\s*/?>|</p>|</div>|</li>", RegexOption.IGNORE_CASE), "\n")
+                    .replace(Regex("<[^>]+>"), " ")
+                    .replace("&amp;", "&")
+                    .replace("&nbsp;", " ")
+                val csvRows = parseCsvContent(stripped)
+                rawRows = if (csvRows.isNotEmpty()) csvRows else parseStatementTextLines(stripped)
+            }
             else -> {
                 format = StatementFormat.CSV
-                rawRows = parseCsvContent(rawText)
+                val csvRows = parseCsvContent(rawText)
+                rawRows = if (csvRows.isNotEmpty()) csvRows else parseStatementTextLines(rawText)
                 if (rawRows.isEmpty()) {
                     warning = "No valid transaction rows found in $fileName."
                 }
@@ -154,13 +184,14 @@ object BankStatementParser {
             .filter { it.isNotBlank() }
         if (lines.isEmpty()) return emptyList()
 
-        // Find delimiter from the densest line in the first 10 rows (skipping preamble lines)
-        val sampleLine = lines.take(10).maxByOrNull { l -> maxOf(l.count { it == ',' }, l.count { it == '\t' }, l.count { it == ';' }) }
-            ?: lines.first()
+        // Find delimiter from the densest line in the first 15 rows (skipping preamble lines)
+        val sampleLine = lines.take(15).maxByOrNull { l ->
+            maxOf(l.count { it == ',' }, l.count { it == '\t' }, l.count { it == ';' }, l.count { it == '|' })
+        } ?: lines.first()
         val delimiter = detectDelimiter(sampleLine)
         val rows = lines.map { splitDelimitedLine(it, delimiter) }
 
-        // Scan first 20 rows for a true table header row
+        // Scan first 25 rows for a true table header row
         var headerRowIdx = -1
         var dateIdx = -1
         val descIndices = mutableListOf<Int>()
@@ -169,24 +200,26 @@ object BankStatementParser {
         var amountIdx = -1
         var typeIdx = -1
 
-        for (rIdx in 0 until minOf(20, rows.size)) {
+        for (rIdx in 0 until minOf(25, rows.size)) {
             val colsLower = rows[rIdx].map { it.removePrefix("\uFEFF").lowercase(Locale.ROOT).trim() }
             val dIdx = colsLower.indexOfFirst {
-                it == "date" || it == "transaction date" || it == "trans date" ||
+                it == "date" || it == "transaction date" || it == "trans date" || it == "trans. date" ||
                     it == "posted date" || it == "posting date" || it == "post_date" ||
-                    it == "transaction_date" || it == "date posted"
+                    it == "posting_date" || it == "transaction_date" || it == "date posted" ||
+                    it == "value date" || it == "booking date" || it == "created at" ||
+                    it == "effective date" || it == "time" || it == "timestamp"
             }
             val amtIdx = colsLower.indexOfFirst {
-                it == "amount" || it == "cad$" || it == "usd$" || it == "cad" ||
-                    it.contains("amount") || it == "value"
+                it == "amount" || it == "cad$" || it == "usd$" || it == "cad" || it == "usd" ||
+                    it.contains("amount") || it == "value" || it == "net" || it == "total"
             }
             val debIdx = colsLower.indexOfFirst {
                 it.contains("debit") || it.contains("withdraw") || it.contains("outflow") ||
-                    it.contains("spent") || it.contains("paid out") || it == "dr"
+                    it.contains("spent") || it.contains("paid out") || it == "money out" || it == "dr"
             }
             val credIdx = colsLower.indexOfFirst {
                 it.contains("credit") || it.contains("deposit") || it.contains("inflow") ||
-                    it.contains("paid in") || it == "cr"
+                    it.contains("paid in") || it == "money in" || it == "cr"
             }
             if (dIdx >= 0 && (amtIdx >= 0 || debIdx >= 0 || credIdx >= 0 || colsLower.size >= 3)) {
                 headerRowIdx = rIdx
@@ -199,7 +232,8 @@ object BankStatementParser {
                 }
                 colsLower.forEachIndexed { cIdx, col ->
                     if (col.contains("desc") || col.contains("merchant") || col.contains("payee") ||
-                        col.contains("memo") || col.contains("detail") || col == "name" || col == "transaction"
+                        col.contains("memo") || col.contains("detail") || col.contains("counterparty") ||
+                        col == "name" || col == "transaction" || col == "narrative"
                     ) {
                         descIndices.add(cIdx)
                     }
@@ -360,9 +394,22 @@ object BankStatementParser {
         return rows.map { it.sortedBy { f -> f.left } }
     }
 
+    private val ocrAmountRegex = Regex(
+        """(?<![A-Za-z0-9])([+-]?\s?\(?(?:CA|US)?\$\s?[+-]?[\d,]+(?:\.\d{2})?\)?-?|[+-]?\(?[\d,]+\.\d{2}\)?-?)(?:\s*(CR|DR|CAD|USD))?(?![A-Za-z0-9])""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val ocrUiNoise = setOf(
+        "activity", "transactions", "transaction", "recent", "recent activity", "all",
+        "search", "filter", "see all", "view all", "export", "statement", "home",
+        "shifts", "budgets", "goals", "transfer", "send", "request", "deposit",
+        "clearpay", "safe to spend", "in goals", "next paycheque"
+    )
+
     /**
      * Parses coordinate-clustered OCR rows, using column header X-positions (Debit vs Credit)
-     * when present and supporting stacked mobile bank app screenshots (section dates + merchant/amount rows).
+     * when present, supporting stacked mobile bank app cards (2-3 line cards),
+     * and falling back cleanly when a cropped screenshot has no visible date headers.
      */
     fun parseOcrFragments(fragments: List<OcrFragment>): List<ParsedStatementEntry> {
         val clusteredRows = reconstructOcrRows(fragments)
@@ -381,26 +428,26 @@ object BankStatementParser {
             }
         }
 
-        // Convert each clustered row into joined text, plus track rightmost amount X-coordinate
         val rowData = clusteredRows.map { row ->
-            val joined = row.joinToString(" ") { it.text }
+            val joined = row.joinToString(" ") { it.text }.replace(Regex("\\s+"), " ").trim()
             val lastMoneyFrag = row.lastOrNull { parseMoney(it.text) != null || extractAmounts(it.text).isNotEmpty() }
             Triple(joined, lastMoneyFrag?.centerX, row)
         }
 
-        val amountRegex = Regex("([+-]?\\(?\\$?\\s?[\\d,]+\\.\\d{2}\\)?-?)(?:\\s*(CR|DR))?", RegexOption.IGNORE_CASE)
-        val out = mutableListOf<ParsedStatementEntry>()
+        val datedOut = mutableListOf<ParsedStatementEntry>()
+        val undatedOut = mutableListOf<ParsedStatementEntry>()
         var sectionDate: LocalDate? = null
+        var pendingDescLine: String? = null
+        var pendingDateFromDesc: LocalDate? = null
 
         for (i in rowData.indices) {
-            val (line, amtX, _) = rowData[i]
-            val trimmed = line.trim()
+            val (trimmed, amtX, _) = rowData[i]
             if (trimmed.isBlank()) continue
 
-            // Check if this line is a standalone section date header (e.g., "December 8, 2026", "Today", "Yesterday")
-            val standaloneDate = parseSectionDateHeader(trimmed)
-            if (standaloneDate != null && extractAmounts(trimmed).isEmpty()) {
-                sectionDate = standaloneDate
+            // Ignore obvious phone status bar / time / battery percentages
+            if (Regex("""^\d{1,2}:\d{2}(?:\s*[AP]M)?$""", RegexOption.IGNORE_CASE).matches(trimmed) ||
+                Regex("""^\d{1,3}%$""").matches(trimmed)
+            ) {
                 continue
             }
 
@@ -408,30 +455,56 @@ object BankStatementParser {
             val lower = trimmed.lowercase(Locale.ROOT)
             if (lower.contains("opening balance") || lower.contains("closing balance") ||
                 lower.contains("previous balance") || lower.contains("ending balance") ||
+                lower.contains("available balance") || lower.contains("current balance") ||
+                lower.contains("statement balance") || lower.contains("total balance") ||
+                lower.contains("unified bank & wallet balance") ||
                 lower.contains("total deposits") || lower.contains("total withdrawals") ||
+                lower.contains("credit limit") || lower.contains("minimum payment") ||
                 lower.startsWith("page ") || lower.contains("account number")
             ) {
+                pendingDescLine = null
+                pendingDateFromDesc = null
                 continue
             }
 
-            val amtMatches = amountRegex.findAll(trimmed).toList()
-            if (amtMatches.isEmpty()) continue
+            // Check if this line is a standalone section date header (e.g., "December 8, 2026", "Today", "Yesterday")
+            val amtMatches = ocrAmountRegex.findAll(trimmed).toList()
+            val standaloneDate = parseSectionDateHeader(trimmed)
+            if (standaloneDate != null && amtMatches.isEmpty()) {
+                sectionDate = standaloneDate
+                pendingDescLine = null
+                pendingDateFromDesc = null
+                continue
+            }
 
-            // Ignore lines that look like a single date/account line with no real amount
-            // If there are two amounts at the end (e.g. Transaction Amount + Running Balance), take the transaction amount (first of the last pair)
+            if (amtMatches.isEmpty()) {
+                // Save meaningful non-noise line (or date+merchant line) in case the amount sits on the very next row
+                val embeddedDate = findLeadingOrEmbeddedDate(trimmed)
+                val cleanCandidate = (if (embeddedDate != null) trimmed.removeRange(embeddedDate.second) else trimmed)
+                    .replace(Regex("^[\\-–|•·]+|[\\-–|•·]+$"), "").trim()
+                if (cleanCandidate.length in 2..60 && cleanCandidate.any { it.isLetter() } &&
+                    cleanCandidate.lowercase(Locale.ROOT) !in ocrUiNoise
+                ) {
+                    pendingDescLine = cleanCandidate
+                    pendingDateFromDesc = embeddedDate?.first
+                }
+                continue
+            }
+
+            // If there are two amounts at the end (e.g. Transaction Amount + Running Balance), take the transaction amount
             val chosenMatch = if (amtMatches.size >= 2) amtMatches[amtMatches.size - 2] else amtMatches.last()
             val rawAmtToken = chosenMatch.groupValues[1]
             val crDr = chosenMatch.groupValues[2].uppercase(Locale.ROOT)
             val parsedMoney = parseMoney(rawAmtToken) ?: continue
-            if (abs(parsedMoney) <= 0.0) continue
+            if (abs(parsedMoney) <= 0.0 || abs(parsedMoney) >= 500_000.0) continue
 
-            // Find date on this line, or fallback to sectionDate or immediate next line date
+            // Find date on this line, previous line, immediate next line, or section header
             val dateOnLine = findLeadingOrEmbeddedDate(trimmed)
             val dateNextLine = if (dateOnLine == null && i + 1 < rowData.size && extractAmounts(rowData[i + 1].first).isEmpty()) {
                 findLeadingOrEmbeddedDate(rowData[i + 1].first)
             } else null
 
-            val resolvedDate = dateOnLine?.first ?: dateNextLine?.first ?: sectionDate ?: continue
+            val resolvedDate = dateOnLine?.first ?: pendingDateFromDesc ?: dateNextLine?.first ?: sectionDate
 
             var desc = trimmed
             if (dateOnLine != null) {
@@ -442,9 +515,12 @@ object BankStatementParser {
                 desc = desc.substring(0, amtStartInDesc).trim()
             }
             desc = desc.replace(Regex("^[\\-–|•·]+|[\\-–|•·]+$"), "").trim()
-            if (desc.isBlank()) desc = "Bank Transaction"
+            if (desc.isBlank() || desc.length < 2) {
+                desc = pendingDescLine ?: "Bank Transaction"
+            }
+            pendingDescLine = null
+            pendingDateFromDesc = null
 
-            // Determine Income vs Expense using sign, CR/DR, keywords, and Debit/Credit column X coordinates
             val txType = determineOcrTransactionType(
                 rawToken = rawAmtToken,
                 crDr = crDr,
@@ -455,13 +531,17 @@ object BankStatementParser {
                 creditColX = creditColX
             )
 
-            out.add(buildEntry(resolvedDate.toString(), desc, abs(parsedMoney), txType))
+            if (resolvedDate != null) {
+                datedOut.add(buildEntry(resolvedDate.toString(), desc, abs(parsedMoney), txType))
+            } else {
+                undatedOut.add(buildEntry(LocalDate.now().toString(), desc, abs(parsedMoney), txType))
+            }
         }
-        return out
+        return if (datedOut.isNotEmpty()) datedOut else undatedOut
     }
 
     fun parseStatementTextLines(text: String): List<ParsedStatementEntry> {
-        val fakeFragments = text.split("\n")
+        val fakeFragments = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
             .map { it.trim() }
             .filter { it.isNotBlank() }
             .mapIndexed { idx, line ->
@@ -482,7 +562,7 @@ object BankStatementParser {
         if (parsedMoney < 0 || rawToken.endsWith("-") || (rawToken.startsWith("(") && rawToken.endsWith(")")) || crDr == "DR") {
             return TransactionType.EXPENSE
         }
-        if (rawToken.trim().startsWith("+") || crDr == "CR") {
+        if (rawToken.contains("+") || crDr == "CR") {
             return TransactionType.INCOME
         }
         if (amountX != null && debitColX != null && creditColX != null) {
@@ -495,14 +575,13 @@ object BankStatementParser {
         return when {
             d.contains("payroll") || d.contains("direct dep") || d.contains("deposit") ||
                 d.contains("e-transfer received") || d.contains("received") || d.contains("refund") ||
-                d.contains("interest paid") || d.contains("paycheque") -> TransactionType.INCOME
+                d.contains("interest paid") || d.contains("paycheque") || d.contains("salary") -> TransactionType.INCOME
             else -> TransactionType.EXPENSE
         }
     }
 
     private fun extractAmounts(line: String): List<String> {
-        val regex = Regex("[+-]?\\(?\\$?\\s?[\\d,]+\\.\\d{2}\\)?-?")
-        return regex.findAll(line).map { it.value }.toList()
+        return ocrAmountRegex.findAll(line).map { it.value }.toList()
     }
 
     private fun parseSectionDateHeader(line: String): LocalDate? {
@@ -516,12 +595,10 @@ object BankStatementParser {
 
     internal fun findLeadingOrEmbeddedDate(line: String): Pair<LocalDate, IntRange>? {
         val patterns = listOf(
-            Regex("\\b\\d{4}-\\d{2}-\\d{2}\\b"),
-            Regex("\\b\\d{4}/\\d{2}/\\d{2}\\b"),
-            Regex("\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b"),
-            Regex("\\b\\d{1,2}-\\d{1,2}-\\d{2,4}\\b"),
-            Regex("\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}(?:,?\\s*\\d{4})?\\b", RegexOption.IGNORE_CASE),
-            Regex("\\b\\d{1,2}[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[\\s-]+\\d{4})?\\b", RegexOption.IGNORE_CASE)
+            Regex("\\b\\d{4}[-./]\\d{1,2}[-./]\\d{1,2}\\b"),
+            Regex("\\b\\d{1,2}[-./]\\d{1,2}[-./]\\d{2,4}\\b"),
+            Regex("\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s*'?\\d{2,4})?\\b", RegexOption.IGNORE_CASE),
+            Regex("\\b\\d{1,2}(?:st|nd|rd|th)?[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\.?(?:[\\s,]+'?\\d{2,4})?\\b", RegexOption.IGNORE_CASE)
         )
         for (rgx in patterns) {
             val m = rgx.find(line) ?: continue
@@ -696,8 +773,10 @@ object BankStatementParser {
         val commas = headerLine.count { it == ',' }
         val tabs = headerLine.count { it == '\t' }
         val semis = headerLine.count { it == ';' }
+        val pipes = headerLine.count { it == '|' }
         return when {
-            tabs > commas && tabs >= semis -> '\t'
+            tabs >= commas && tabs >= semis && tabs >= pipes && tabs > 0 -> '\t'
+            pipes >= commas && pipes >= semis && pipes > 0 -> '|'
             semis > commas -> ';'
             else -> ','
         }
@@ -726,46 +805,87 @@ object BankStatementParser {
         if (s.isBlank()) return null
         val isParenNeg = s.startsWith("(") && s.endsWith(")")
         val isTrailNeg = s.endsWith("-")
+        val hasMinus = isParenNeg || isTrailNeg || s.contains("-")
+        val hasPlus = s.contains("+")
         s = s.removePrefix("(").removeSuffix(")")
             .removeSuffix("-")
-            .replace("$", "")
+            .replace("CA$", "", ignoreCase = true)
+            .replace("US$", "", ignoreCase = true)
             .replace("CAD", "", ignoreCase = true)
             .replace("USD", "", ignoreCase = true)
-            .replace(",", "")
+            .replace("CR", "", ignoreCase = true)
+            .replace("DR", "", ignoreCase = true)
+            .replace("$", "")
+            .replace("+", "")
+            .replace("-", "")
             .replace(" ", "")
+        // Handle decimal comma like "12,40" when there's no '.'
+        if (!s.contains(".") && Regex("""^\d+,\d{2}$""").matches(s)) {
+            s = s.replace(",", ".")
+        } else {
+            s = s.replace(",", "")
+        }
         val v = s.toDoubleOrNull() ?: return null
-        return if (isParenNeg || isTrailNeg) -abs(v) else v
+        return when {
+            hasMinus -> -abs(v)
+            hasPlus -> abs(v)
+            else -> v
+        }
     }
 
     fun parseFlexibleDate(raw: String): LocalDate? {
         var cleaned = raw.removePrefix("\uFEFF").trim().replace(Regex("\\s+"), " ")
         if (cleaned.isBlank()) return null
-        // Handle ISO timestamps like "2026-12-08T10:15:00Z" or "2026-12-08 10:15:00"
-        if (cleaned.length >= 10 && cleaned[4] == '-' && cleaned[7] == '-' && (cleaned.length == 10 || cleaned[10] == 'T' || cleaned[10] == ' ')) {
-            cleaned = cleaned.substring(0, 10)
+        // Strip leading weekday prefixes like "Mon, " or "Thursday "
+        cleaned = cleaned.replace(
+            Regex("""^(?:Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)[,.]?\s+""", RegexOption.IGNORE_CASE),
+            ""
+        )
+        // Strip trailing times/timezones like "12/14/2026 09:30 AM", "2026-12-14T16:00:00Z", "Dec 14, 2026 at 4:15 PM"
+        cleaned = cleaned
+            .replace(Regex("""[T\s]+(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]M)?(?:\s*[-+Z]\S*)?$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\b(\d{1,2})(?:st|nd|rd|th)\b""", RegexOption.IGNORE_CASE), "$1")
+            .replace(".", " ")
+            .replace(Regex("\\bSept\\b", RegexOption.IGNORE_CASE), "Sep")
+            .replace(Regex("'(\\d{2})\\b"), "$1")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        // Restore dots for yyyy.MM.dd / dd.MM.yyyy if numeric dot date
+        val rawDot = raw.trim().replace(Regex("""[T\s].*$"""), "")
+        if (Regex("""^\d{1,4}\.\d{1,2}\.\d{1,4}$""").matches(rawDot)) {
+            cleaned = rawDot.replace('.', '-')
         }
-        // Normalize "Sept" -> "Sep"
-        cleaned = cleaned.replace(Regex("\\bSept\\b", RegexOption.IGNORE_CASE), "Sep")
 
         val patterns = listOf(
             "yyyy-MM-dd",
+            "yyyy-M-d",
             "yyyy/MM/dd",
+            "yyyy/M/d",
             "MM/dd/yyyy",
             "M/d/yyyy",
             "dd/MM/yyyy",
             "d/M/yyyy",
             "MM-dd-yyyy",
             "dd-MM-yyyy",
+            "M-d-yyyy",
+            "d-M-yyyy",
             "MM/dd/yy",
+            "M/d/yy",
             "dd/MM/yy",
+            "d/M/yy",
+            "dd-MMM-yyyy",
+            "d-MMM-yyyy",
+            "dd-MMM-yy",
+            "d-MMM-yy",
             "MMM d, yyyy",
             "MMM dd, yyyy",
             "MMMM d, yyyy",
             "MMM d yyyy",
-            "dd-MMM-yyyy",
-            "d-MMM-yyyy",
+            "MMM d yy",
+            "MMMM d yyyy",
             "dd MMM yyyy",
             "d MMM yyyy",
+            "d MMM yy",
             "yyyyMMdd"
         )
         for (p in patterns) {
@@ -774,7 +894,7 @@ object BankStatementParser {
             }.getOrNull()
             if (parsed != null) return parsed
         }
-        val noYearPatterns = listOf("MMM d", "MMM dd", "MMMM d", "d MMM", "dd MMM")
+        val noYearPatterns = listOf("MMM d", "MMM dd", "MMMM d", "MMMM dd", "d MMM", "dd MMM", "d-MMM", "MMM-d")
         val year = LocalDate.now().year
         for (p in noYearPatterns) {
             val parsed = runCatching {

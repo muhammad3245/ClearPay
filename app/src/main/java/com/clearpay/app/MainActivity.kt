@@ -113,6 +113,7 @@ import com.clearpay.app.ui.screens.WeeklyReportScreen
 import com.clearpay.app.ui.theme.ClearPayTheme
 import com.clearpay.app.ui.theme.LocalClearPayColors
 import com.clearpay.app.ui.theme.LocalHapticsEnabled
+import com.clearpay.app.ui.theme.LocalIosFeelEnabled
 import com.clearpay.app.ui.theme.LocalReducedMotion
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -136,6 +137,7 @@ class MainActivity : FragmentActivity() {
             ClearPayTheme(
                 themeId = settings?.themeId ?: com.clearpay.app.ui.theme.AppThemeId.CUPERTINO,
                 appearanceMode = settings?.appearanceMode ?: com.clearpay.app.ui.theme.AppearanceMode.SYSTEM,
+                iosFeelEnabled = settings?.iosFeelEnabled ?: true,
                 fontScale = settings?.fontScale ?: 1.0f,
                 customFontPath = settings?.customFontPath,
                 reducedMotion = settings?.reducedMotion ?: false,
@@ -431,37 +433,49 @@ private fun ClearPayRoot(
                         }
                     }
 
-                    // Scroll-edge fade + Floating Liquid Glass Tab Dock (Apple HIG Two-Layer Functional Layer)
+                    // Bottom navigation + Quick Add FAB (adapts between iOS Liquid Glass dock and Classic docked bar)
                     if (!isDesktopWide && activeOverlay == null) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(116.dp)
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            colors.bg.copy(alpha = 0.72f),
-                                            colors.bg.copy(alpha = 0.94f)
+                        val iosFeel = LocalIosFeelEnabled.current
+                        val hapticsEnabled = LocalHapticsEnabled.current
+                        val haptic = LocalHapticFeedback.current
+                        val rot by animateFloatAsState(
+                            targetValue = if (showQuickMenu && !reducedMotion) 45f else 0f,
+                            animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium),
+                            label = "fabRot"
+                        )
+
+                        if (iosFeel) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .height(116.dp)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                colors.bg.copy(alpha = 0.72f),
+                                                colors.bg.copy(alpha = 0.94f)
+                                            )
                                         )
                                     )
-                                )
-                        )
+                            )
+                        }
 
                         Column(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .navigationBarsPadding()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .fillMaxWidth(),
+                            horizontalAlignment = Alignment.End
                         ) {
                             AnimatedVisibility(
                                 visible = showQuickMenu,
                                 enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { 24 },
-                                exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { 24 }
+                                exit = fadeOut(tween(140)) + slideOutVertically(tween(160)) { 24 },
+                                modifier = Modifier.padding(
+                                    end = 16.dp,
+                                    bottom = if (iosFeel) 10.dp else 12.dp
+                                )
                             ) {
                                 Column(
                                     horizontalAlignment = Alignment.End,
@@ -484,66 +498,115 @@ private fun ClearPayRoot(
                                 }
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                LiquidGlassBottomDock(
-                                    selectedTab = selectedTab,
-                                    onSelectTab = {
-                                        showQuickMenu = false
-                                        viewModel.selectTab(it)
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                val hapticsEnabled = LocalHapticsEnabled.current
-                                val haptic = LocalHapticFeedback.current
-                                val rot by animateFloatAsState(
-                                    targetValue = if (showQuickMenu && !reducedMotion) 45f else 0f,
-                                    animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMedium),
-                                    label = "fabRot"
-                                )
-                                LiquidGlassSurface(
+                            if (iosFeel) {
+                                Row(
                                     modifier = Modifier
-                                        .size(58.dp)
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = null
-                                        ) {
-                                            if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                            showQuickMenu = !showQuickMenu
-                                        },
-                                    shape = CircleShape,
-                                    tintColor = if (showQuickMenu) colors.accent else null
+                                        .fillMaxWidth()
+                                        .navigationBarsPadding()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    LiquidGlassBottomDock(
+                                        selectedTab = selectedTab,
+                                        onSelectTab = {
+                                            showQuickMenu = false
+                                            viewModel.selectTab(it)
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+
+                                    LiquidGlassSurface(
+                                        modifier = Modifier
+                                            .size(58.dp)
+                                            .clickable(
+                                                interactionSource = remember { MutableInteractionSource() },
+                                                indication = null
+                                            ) {
+                                                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                showQuickMenu = !showQuickMenu
+                                            },
+                                        shape = CircleShape,
+                                        tintColor = if (showQuickMenu) colors.accent else null
+                                    ) {
+                                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = LucideIcons.Plus,
+                                                contentDescription = "Quick Add",
+                                                tint = if (showQuickMenu) colors.onAccent else colors.accent,
+                                                modifier = Modifier.size(23.dp).rotate(rot)
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalAlignment = Alignment.End
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(end = 16.dp, bottom = 12.dp)
+                                            .size(54.dp)
+                                            .clip(CircleShape)
+                                            .background(colors.buttonPrimaryBg)
+                                            .clickable {
+                                                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                showQuickMenu = !showQuickMenu
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
                                         Icon(
                                             imageVector = LucideIcons.Plus,
                                             contentDescription = "Quick Add",
-                                            tint = if (showQuickMenu) colors.onAccent else colors.accent,
-                                            modifier = Modifier.size(23.dp).rotate(rot)
+                                            tint = colors.buttonPrimaryText,
+                                            modifier = Modifier.size(22.dp).rotate(rot)
                                         )
                                     }
+                                    ClassicDockedNavBar(
+                                        selectedTab = selectedTab,
+                                        onSelectTab = {
+                                            showQuickMenu = false
+                                            viewModel.selectTab(it)
+                                        }
+                                    )
                                 }
                             }
                         }
                     }
 
                     if (statusBanner != null) {
-                        LiquidGlassSurface(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(horizontal = 20.dp, vertical = 10.dp),
-                            shape = RoundedCornerShape(100.dp)
-                        ) {
-                            Text(
-                                text = statusBanner,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = colors.textPrimary,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                            )
+                        val iosFeelBanner = LocalIosFeelEnabled.current
+                        if (iosFeelBanner) {
+                            LiquidGlassSurface(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(horizontal = 20.dp, vertical = 10.dp),
+                                shape = RoundedCornerShape(100.dp)
+                            ) {
+                                Text(
+                                    text = statusBanner,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.textPrimary,
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                                )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.cardElevated)
+                                    .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = statusBanner,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = colors.textPrimary
+                                )
+                            }
                         }
                     }
                 }
@@ -600,6 +663,63 @@ private fun tabIcon(tab: MainTab): ImageVector = when (tab) {
     MainTab.ACTIVITY -> LucideIcons.Activity
     MainTab.BUDGETS -> LucideIcons.PieChart
     MainTab.GOALS -> LucideIcons.Target
+}
+
+@Composable
+private fun ClassicDockedNavBar(
+    selectedTab: MainTab,
+    onSelectTab: (MainTab) -> Unit
+) {
+    val colors = LocalClearPayColors.current
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptic = LocalHapticFeedback.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.navBg)
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MainTab.entries.forEach { tab ->
+                val selected = tab == selectedTab
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelectTab(tab)
+                        }
+                        .padding(vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = tabIcon(tab),
+                        contentDescription = tab.title,
+                        tint = if (selected) colors.navSelected else colors.navUnselected,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = tab.title,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                        ),
+                        color = if (selected) colors.navSelected else colors.navUnselected,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

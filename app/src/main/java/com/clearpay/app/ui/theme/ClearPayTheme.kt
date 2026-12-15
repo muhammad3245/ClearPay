@@ -23,11 +23,13 @@ val LocalClearPayColors = staticCompositionLocalOf {
 
 val LocalReducedMotion = staticCompositionLocalOf { false }
 val LocalHapticsEnabled = staticCompositionLocalOf { true }
+val LocalIosFeelEnabled = staticCompositionLocalOf { true }
 
 @Composable
 fun ClearPayTheme(
     themeId: AppThemeId = AppThemeId.WEALTH,
     appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
+    iosFeelEnabled: Boolean = true,
     fontScale: Float = 1.0f,
     customFontPath: String? = null,
     reducedMotion: Boolean = false,
@@ -158,7 +160,8 @@ fun ClearPayTheme(
     CompositionLocalProvider(
         LocalClearPayColors provides colors,
         LocalReducedMotion provides reducedMotion,
-        LocalHapticsEnabled provides hapticsEnabled
+        LocalHapticsEnabled provides hapticsEnabled,
+        LocalIosFeelEnabled provides iosFeelEnabled
     ) {
         MaterialTheme(
             colorScheme = m3Scheme,

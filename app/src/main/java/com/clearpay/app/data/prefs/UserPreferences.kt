@@ -119,6 +119,7 @@ data class UserSettings(
     // Appearance & Theme
     val themeId: AppThemeId = AppThemeId.CUPERTINO,
     val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
+    val iosFeelEnabled: Boolean = true,
     val fontScale: Float = 1.0f,
     val customFontName: String? = null,
     val customFontPath: String? = null,
