@@ -100,7 +100,7 @@ fun BudgetsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(androidx.compose.ui.graphics.Color.Transparent),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -405,7 +405,7 @@ private fun RecurringEditorDialog(
                 CleanTextField(dayText, { dayText = it }, "DAY OF MONTH (1-28)", keyboardType = KeyboardType.Number)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Active", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                    Switch(checked = active, onCheckedChange = { active = it })
+                    com.clearpay.app.ui.components.CupertinoSwitch(checked = active, onCheckedChange = { active = it })
                 }
             }
         },

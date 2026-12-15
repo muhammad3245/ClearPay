@@ -76,7 +76,7 @@ fun GoalsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(androidx.compose.ui.graphics.Color.Transparent),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -370,7 +370,7 @@ private fun GoalEditorDialog(
                 CleanTextField(targetDateText, { targetDateText = it }, "TARGET DATE (YYYY-MM-DD)")
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Primary goal on dashboard", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                    Switch(checked = isPrimary, onCheckedChange = { isPrimary = it })
+                    com.clearpay.app.ui.components.CupertinoSwitch(checked = isPrimary, onCheckedChange = { isPrimary = it })
                 }
                 if (onDelete != null) {
                     HorizontalDivider(color = colors.border)
@@ -444,7 +444,7 @@ fun GoalTransferDialog(
                             Text("New deposit into bank", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                             Text("Turn ON if this money wasn't already in your Balance", style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
                         }
-                        Switch(checked = alsoAddToBank, onCheckedChange = { alsoAddToBank = it })
+                        com.clearpay.app.ui.components.CupertinoSwitch(checked = alsoAddToBank, onCheckedChange = { alsoAddToBank = it })
                     }
                 }
             }

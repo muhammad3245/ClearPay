@@ -1,9 +1,11 @@
 package com.clearpay.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -27,12 +29,15 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -55,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -69,6 +75,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.clearpay.app.ui.theme.AppThemeId
 import com.clearpay.app.ui.theme.JetBrainsMonoFamily
 import com.clearpay.app.ui.theme.LocalClearPayColors
 import com.clearpay.app.ui.theme.LocalHapticsEnabled
@@ -113,6 +120,116 @@ fun OverlineLabel(
 }
 
 /**
+ * Atmospheric iOS depth canvas rendered behind screens so frosted glass cards and Liquid Glass bars
+ * naturally catch soft sapphire/indigo lighting (or the active theme's harmonious hue).
+ */
+@Composable
+fun AppleAtmosphericCanvas(modifier: Modifier = Modifier) {
+    val colors = LocalClearPayColors.current
+    Canvas(modifier = modifier.fillMaxSize()) {
+        drawRect(color = colors.bg)
+        if (colors.themeId == AppThemeId.OLED_BLACK && colors.isDark) {
+            return@Canvas
+        }
+        val isCupertino = colors.themeId == AppThemeId.CUPERTINO
+        val orb1 = when {
+            isCupertino && colors.isDark -> Color(0xFF4338CA).copy(alpha = 0.34f) // Deep Indigo
+            isCupertino -> Color(0xFF818CF8).copy(alpha = 0.22f) // Soft Periwinkle Mist
+            colors.isDark -> colors.accent.copy(alpha = 0.20f)
+            else -> colors.accent.copy(alpha = 0.13f)
+        }
+        val orb2 = when {
+            isCupertino && colors.isDark -> Color(0xFF0A84FF).copy(alpha = 0.24f) // Sapphire Blue
+            isCupertino -> Color(0xFF38BDF8).copy(alpha = 0.18f) // Cool Sky Mist
+            colors.isDark -> colors.chartHours.copy(alpha = 0.14f)
+            else -> colors.chartHours.copy(alpha = 0.10f)
+        }
+        val orb3 = when {
+            isCupertino && colors.isDark -> Color(0xFF6D28D9).copy(alpha = 0.22f) // Deep Purple
+            isCupertino -> Color(0xFFC4B5FD).copy(alpha = 0.22f) // Soft Lavender Mist
+            colors.isDark -> colors.positive.copy(alpha = 0.10f)
+            else -> colors.positive.copy(alpha = 0.08f)
+        }
+
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(orb1, Color.Transparent),
+                center = Offset(size.width * 0.88f, size.height * 0.10f),
+                radius = size.width * 0.85f
+            ),
+            radius = size.width * 0.85f,
+            center = Offset(size.width * 0.88f, size.height * 0.10f)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(orb2, Color.Transparent),
+                center = Offset(size.width * 0.12f, size.height * 0.42f),
+                radius = size.width * 0.78f
+            ),
+            radius = size.width * 0.78f,
+            center = Offset(size.width * 0.12f, size.height * 0.42f)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(orb3, Color.Transparent),
+                center = Offset(size.width * 0.78f, size.height * 0.86f),
+                radius = size.width * 0.75f
+            ),
+            radius = size.width * 0.75f,
+            center = Offset(size.width * 0.78f, size.height * 0.86f)
+        )
+    }
+}
+
+/**
+ * Native-feeling Apple iOS Switch (51x31 capsule with crisp elevated circular knob and spring glide).
+ */
+@Composable
+fun CupertinoSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalClearPayColors.current
+    val reducedMotion = LocalReducedMotion.current
+    val hapticsEnabled = LocalHapticsEnabled.current
+    val haptic = LocalHapticFeedback.current
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) colors.positive else if (colors.isDark) Color(0xFF39393D) else Color(0xFFD6D6DB),
+        animationSpec = tween(if (reducedMotion) 0 else 200),
+        label = "cuperSwitchTrack"
+    )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 20.dp else 0.dp,
+        animationSpec = if (reducedMotion) tween(0) else spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium),
+        label = "cuperSwitchThumb"
+    )
+    Box(
+        modifier = modifier
+            .size(width = 51.dp, height = 31.dp)
+            .clip(RoundedCornerShape(100.dp))
+            .background(trackColor)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
+                if (hapticsEnabled) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCheckedChange(!checked)
+            }
+            .padding(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(27.dp)
+                .shadow(elevation = 3.dp, shape = CircleShape)
+                .clip(CircleShape)
+                .background(Color.White)
+        )
+    }
+}
+
+/**
  * Functional-layer Liquid Glass surface (per Apple HIG liquid-glass.md):
  * Translucent tinted surface + specular rim gradient + elevation shadow.
  * Strictly reserved for floating navigation bars, toolbars, and floating controls — never content cards.
@@ -126,30 +243,30 @@ fun LiquidGlassSurface(
 ) {
     val colors = LocalClearPayColors.current
     val baseBg = tintColor ?: if (colors.isDark) {
-        colors.card.copy(alpha = 0.80f)
+        colors.card.copy(alpha = 0.68f)
     } else {
-        Color.White.copy(alpha = 0.86f)
+        Color.White.copy(alpha = 0.78f)
     }
-    val topSpec = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f)
-    val bottomSpec = if (colors.isDark) Color.Black.copy(alpha = 0.12f) else colors.bgSubtle.copy(alpha = 0.28f)
+    val topSpec = if (colors.isDark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.75f)
+    val bottomSpec = if (colors.isDark) Color.Black.copy(alpha = 0.10f) else colors.bgSubtle.copy(alpha = 0.22f)
     val rimBrush = Brush.verticalGradient(
         listOf(
-            if (colors.isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.92f),
-            colors.border.copy(alpha = if (colors.isDark) 0.55f else 0.65f)
+            if (colors.isDark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.96f),
+            colors.border.copy(alpha = if (colors.isDark) 0.45f else 0.50f)
         )
     )
     Box(
         modifier = modifier
             .shadow(
-                elevation = if (colors.isDark) 18.dp else 14.dp,
+                elevation = if (colors.isDark) 20.dp else 14.dp,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.18f),
-                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.18f)
+                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.60f else 0.14f),
+                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.60f else 0.14f)
             )
             .clip(shape)
             .background(baseBg)
             .background(Brush.verticalGradient(listOf(topSpec, bottomSpec)))
-            .border(width = 0.85.dp, brush = rimBrush, shape = shape),
+            .border(width = 0.9.dp, brush = rimBrush, shape = shape),
         content = content
     )
 }
@@ -203,6 +320,17 @@ fun CleanCard(
         label = "cardScale"
     )
     val cardShape = RoundedCornerShape(22.dp)
+    val surfaceBg = if (subtle) {
+        colors.bgSubtle.copy(alpha = if (colors.isDark) 0.68f else 0.74f)
+    } else {
+        colors.card.copy(alpha = if (colors.isDark) 0.72f else 0.82f)
+    }
+    val specBorder = Brush.verticalGradient(
+        listOf(
+            if (colors.isDark) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.85f),
+            colors.border.copy(alpha = if (colors.isDark) 0.45f else 0.48f)
+        )
+    )
 
     Surface(
         modifier = modifier
@@ -221,9 +349,9 @@ fun CleanCard(
                 } else Modifier
             ),
         shape = cardShape,
-        color = if (subtle) colors.bgSubtle else colors.card,
-        border = BorderStroke(0.65.dp, colors.border.copy(alpha = if (colors.isDark) 0.75f else 0.55f)),
-        shadowElevation = if (!subtle && !colors.isDark) 1.dp else 0.dp
+        color = surfaceBg,
+        border = BorderStroke(0.8.dp, specBorder),
+        shadowElevation = if (!subtle && !colors.isDark) 2.dp else 0.dp
     ) {
         Column(
             modifier = Modifier.padding(padding),

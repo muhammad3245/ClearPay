@@ -124,7 +124,7 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg)
+            .background(androidx.compose.ui.graphics.Color.Transparent)
             .safeDrawingPadding()
             .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
@@ -479,7 +479,7 @@ fun OnboardingScreen(
                                         )
                                     }
                                     Spacer(Modifier.width(12.dp))
-                                    Switch(checked = includeDemoData, onCheckedChange = { includeDemoData = it })
+                                    com.clearpay.app.ui.components.CupertinoSwitch(checked = includeDemoData, onCheckedChange = { includeDemoData = it })
                                 }
                             }
                         }

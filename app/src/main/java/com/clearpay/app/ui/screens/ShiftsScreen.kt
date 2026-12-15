@@ -140,7 +140,7 @@ fun ShiftsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(androidx.compose.ui.graphics.Color.Transparent),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -320,9 +320,9 @@ fun ShiftsScreen(
 
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.bgSubtle)
-                            .border(1.dp, colors.border, RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(colors.bgSubtle.copy(alpha = 0.72f))
+                            .padding(3.dp)
                     ) {
                         CalendarModeChip("Month", !weeklyView) { weeklyView = false }
                         CalendarModeChip("Week", weeklyView) { weeklyView = true }
@@ -734,7 +734,7 @@ fun ShiftEditorDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Enter total hours manually", style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
-                    Switch(checked = manualHoursMode, onCheckedChange = { manualHoursMode = it })
+                    com.clearpay.app.ui.components.CupertinoSwitch(checked = manualHoursMode, onCheckedChange = { manualHoursMode = it })
                 }
 
                 Row(
@@ -752,7 +752,7 @@ fun ShiftEditorDialog(
                             color = if (detectedHolidayName != null) colors.warning else colors.textMuted
                         )
                     }
-                    Switch(checked = isStatHoliday, onCheckedChange = { isStatHoliday = it })
+                    com.clearpay.app.ui.components.CupertinoSwitch(checked = isStatHoliday, onCheckedChange = { isStatHoliday = it })
                 }
 
                 if (manualHoursMode) {

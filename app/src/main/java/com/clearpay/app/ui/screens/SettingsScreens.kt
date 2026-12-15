@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -77,6 +78,7 @@ import com.clearpay.app.ui.components.CleanCard
 import com.clearpay.app.ui.components.CleanGhostButton
 import com.clearpay.app.ui.components.CleanPrimaryButton
 import com.clearpay.app.ui.components.CleanTextField
+import com.clearpay.app.ui.components.CupertinoSwitch
 import com.clearpay.app.ui.components.ExpandableSection
 import com.clearpay.app.ui.components.OverlineLabel
 import com.clearpay.app.ui.components.StatusPill
@@ -103,7 +105,7 @@ fun SettingsMenuScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -117,13 +119,15 @@ fun SettingsMenuScreen(
             CleanCard(padding = 4.dp) {
                 SettingsNavRow(
                     icon = LucideIcons.Palette,
+                    badgeColor = Color(0xFF5E5CE6),
                     title = "Themes & Appearance",
-                    subtitle = "${settings.themeId.title} · ${settings.appearanceMode.label} · 18 themes",
+                    subtitle = "${settings.themeId.title} · ${settings.appearanceMode.label} · 19 themes",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.ThemeSelector) }
                 )
-                HorizontalDivider(color = colors.border)
+                HorizontalDivider(modifier = Modifier.padding(start = 62.dp), color = colors.border.copy(alpha = 0.55f))
                 SettingsNavRow(
                     icon = LucideIcons.Sliders,
+                    badgeColor = Color(0xFF636366),
                     title = "General & Typography",
                     subtitle = "${settings.customFontName ?: "Nunito Rounded"} · ${settings.currency} · ${settings.dateFormat.label}",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.GeneralSettings) }
@@ -137,22 +141,25 @@ fun SettingsMenuScreen(
             CleanCard(padding = 4.dp) {
                 SettingsNavRow(
                     icon = LucideIcons.Briefcase,
+                    badgeColor = Color(0xFF0A84FF),
                     title = "Employment & Payroll",
                     subtitle = "${settings.employerName} · $${String.format("%.2f", settings.hourlyWage)}/hr · Age ${settings.age} (${settings.provinceCode})",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.EmploymentSettings) }
                 )
-                HorizontalDivider(color = colors.border)
+                HorizontalDivider(modifier = Modifier.padding(start = 62.dp), color = colors.border.copy(alpha = 0.55f))
                 SettingsNavRow(
                     icon = LucideIcons.Bell,
+                    badgeColor = Color(0xFFFF453A),
                     title = "Notifications & Schedule",
                     subtitle = if (settings.weeklyReviewEnabled) "Sunday ${settings.weeklyReviewHour}:00 · Payday alerts on" else "Reminders paused",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.NotificationSettings) }
                 )
-                HorizontalDivider(color = colors.border)
+                HorizontalDivider(modifier = Modifier.padding(start = 62.dp), color = colors.border.copy(alpha = 0.55f))
                 SettingsNavRow(
                     icon = LucideIcons.Target,
+                    badgeColor = Color(0xFF30D158),
                     title = "Financial Preferences",
-                    subtitle = "Dashboard widgets, payment methods & categories",
+                    subtitle = "Dashboard widgets, presets, methods & categories",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.FinancialPreferences) }
                 )
             }
@@ -164,15 +171,17 @@ fun SettingsMenuScreen(
             CleanCard(padding = 4.dp) {
                 SettingsNavRow(
                     icon = LucideIcons.Shield,
+                    badgeColor = Color(0xFF5856D6),
                     title = "Data & Privacy",
                     subtitle = "JSON/CSV export, backup, biometric lock & reset",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.DataPrivacy) }
                 )
-                HorizontalDivider(color = colors.border)
+                HorizontalDivider(modifier = Modifier.padding(start = 62.dp), color = colors.border.copy(alpha = 0.55f))
                 SettingsNavRow(
                     icon = LucideIcons.Info,
+                    badgeColor = Color(0xFF64748B),
                     title = "About & Support",
-                    subtitle = "v1.3.2 · CRA 2026 methodology · Font & open-source info",
+                    subtitle = "v3.0.0-beta.1 · Apple HIG Edition · Open-source info",
                     onClick = { viewModel.pushOverlay(AppOverlayRoute.AboutSupport) }
                 )
             }
@@ -185,6 +194,7 @@ fun SettingsMenuScreen(
 @Composable
 private fun SettingsNavRow(
     icon: ImageVector,
+    badgeColor: Color,
     title: String,
     subtitle: String,
     onClick: () -> Unit
@@ -194,10 +204,18 @@ private fun SettingsNavRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(badgeColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
         Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
@@ -230,7 +248,7 @@ fun ThemeSelectorScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.bg),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -452,7 +470,7 @@ fun GeneralSettingsScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(colors.bg),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -672,7 +690,7 @@ fun EmploymentSettingsScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(colors.bg),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1007,7 +1025,7 @@ fun NotificationSettingsScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(colors.bg),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1070,7 +1088,7 @@ fun FinancialPreferencesScreen(
     var newMethodText by remember { mutableStateOf("") }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(colors.bg),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1282,7 +1300,7 @@ fun FinancialPreferencesScreen(
                                     viewModel.updateSettings { it.copy(widgetOrder = mutable) }
                                 })
                             }
-                            Switch(
+                            CupertinoSwitch(
                                 checked = visible,
                                 onCheckedChange = { show ->
                                     val nextHidden = if (show) s.hiddenWidgets - w else s.hiddenWidgets + w
@@ -1352,7 +1370,7 @@ fun DataPrivacyScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(colors.bg),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1454,7 +1472,7 @@ fun AboutSupportScreen(
     val clipboard = LocalClipboardManager.current
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(colors.bg),
+        modifier = Modifier.fillMaxSize().background(Color.Transparent),
         contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1539,6 +1557,6 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        CupertinoSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

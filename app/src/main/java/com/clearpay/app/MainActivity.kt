@@ -83,6 +83,7 @@ import com.clearpay.app.notifications.NotificationRoutes
 import com.clearpay.app.ui.AppOverlayRoute
 import com.clearpay.app.ui.ClearPayViewModel
 import com.clearpay.app.ui.MainTab
+import com.clearpay.app.ui.components.AppleAtmosphericCanvas
 import com.clearpay.app.ui.components.CleanCard
 import com.clearpay.app.ui.components.CleanPrimaryButton
 import com.clearpay.app.ui.components.LiquidGlassSurface
@@ -249,16 +250,23 @@ private fun ClearPayRoot(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(colors.bg)
-                .padding(24.dp),
+                .background(colors.bg),
             contentAlignment = Alignment.Center
         ) {
-            CleanCard(padding = 24.dp) {
-                OverlineLabel("PRIVACY LOCK")
-                Spacer(Modifier.height(6.dp))
-                Text("ClearPay is locked", style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
-                Spacer(Modifier.height(14.dp))
-                CleanPrimaryButton("Unlock", onClick = { unlocked = true })
+            AppleAtmosphericCanvas()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CleanCard(padding = 24.dp) {
+                    OverlineLabel("PRIVACY LOCK")
+                    Spacer(Modifier.height(6.dp))
+                    Text("ClearPay is locked", style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
+                    Spacer(Modifier.height(14.dp))
+                    CleanPrimaryButton("Unlock", onClick = { unlocked = true })
+                }
             }
         }
         return
@@ -266,36 +274,39 @@ private fun ClearPayRoot(
 
     // First-time onboarding
     if (!snapshot.settings.onboardingCompleted) {
-        OnboardingScreen(
-            initialSettings = snapshot.settings,
-            isReplay = false,
-            onFinish = { r ->
-                viewModel.completeOnboarding(
-                    employer = r.employer,
-                    hourlyWage = r.hourlyWage,
-                    currency = r.currency,
-                    province = r.province,
-                    payFrequency = r.payFrequency,
-                    customDays = r.customDays,
-                    lastPayday = r.lastPayday,
-                    lastPaychequeAmount = r.lastPaychequeAmount,
-                    lastPayPeriodHours = r.lastPayPeriodHours,
-                    deductionMode = r.deductionMode,
-                    manualDeductionPct = r.manualDeductionPct,
-                    availableMoney = r.availableMoney,
-                    currentSavings = r.currentSavings,
-                    goalName = r.goalName,
-                    goalTarget = r.goalTarget,
-                    seedDemoData = r.seedDemoData,
-                    countryRegion = r.countryRegion,
-                    age = r.age,
-                    paydayLagDays = r.paydayLagDays,
-                    customIncomeTaxPct = r.customIncomeTaxPct,
-                    customPensionPct = r.customPensionPct,
-                    customInsurancePct = r.customInsurancePct
-                )
-            }
-        )
+        Box(modifier = Modifier.fillMaxSize().background(colors.bg)) {
+            AppleAtmosphericCanvas()
+            OnboardingScreen(
+                initialSettings = snapshot.settings,
+                isReplay = false,
+                onFinish = { r ->
+                    viewModel.completeOnboarding(
+                        employer = r.employer,
+                        hourlyWage = r.hourlyWage,
+                        currency = r.currency,
+                        province = r.province,
+                        payFrequency = r.payFrequency,
+                        customDays = r.customDays,
+                        lastPayday = r.lastPayday,
+                        lastPaychequeAmount = r.lastPaychequeAmount,
+                        lastPayPeriodHours = r.lastPayPeriodHours,
+                        deductionMode = r.deductionMode,
+                        manualDeductionPct = r.manualDeductionPct,
+                        availableMoney = r.availableMoney,
+                        currentSavings = r.currentSavings,
+                        goalName = r.goalName,
+                        goalTarget = r.goalTarget,
+                        seedDemoData = r.seedDemoData,
+                        countryRegion = r.countryRegion,
+                        age = r.age,
+                        paydayLagDays = r.paydayLagDays,
+                        customIncomeTaxPct = r.customIncomeTaxPct,
+                        customPensionPct = r.customPensionPct,
+                        customInsurancePct = r.customInsurancePct
+                    )
+                }
+            )
+        }
         return
     }
 
@@ -320,6 +331,7 @@ private fun ClearPayRoot(
             .fillMaxSize()
             .background(colors.bg)
     ) {
+        AppleAtmosphericCanvas()
         val isDesktopWide = maxWidth >= 840.dp
 
         Row(modifier = Modifier.fillMaxSize()) {
@@ -333,7 +345,7 @@ private fun ClearPayRoot(
 
             Scaffold(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                containerColor = colors.bg,
+                containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets.statusBars
             ) { innerPadding ->
                 Box(
