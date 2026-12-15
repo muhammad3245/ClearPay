@@ -309,7 +309,7 @@ fun GoalsScreen(
             }
         }
 
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(108.dp)) }
     }
 
     if (showGoalEditor) {

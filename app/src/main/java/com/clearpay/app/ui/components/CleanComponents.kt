@@ -1,8 +1,11 @@
 package com.clearpay.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -18,6 +21,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,7 +54,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -92,7 +100,7 @@ fun formatMoney(amount: Double, currency: String = "CAD", hidden: Boolean = fals
 fun OverlineLabel(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = LocalClearPayColors.current.textMuted
+    color: Color = LocalClearPayColors.current.textSecondary
 ) {
     Text(
         text = text.uppercase(),
@@ -101,6 +109,48 @@ fun OverlineLabel(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
+    )
+}
+
+/**
+ * Functional-layer Liquid Glass surface (per Apple HIG liquid-glass.md):
+ * Translucent tinted surface + specular rim gradient + elevation shadow.
+ * Strictly reserved for floating navigation bars, toolbars, and floating controls — never content cards.
+ */
+@Composable
+fun LiquidGlassSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(100.dp),
+    tintColor: Color? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val colors = LocalClearPayColors.current
+    val baseBg = tintColor ?: if (colors.isDark) {
+        colors.card.copy(alpha = 0.80f)
+    } else {
+        Color.White.copy(alpha = 0.86f)
+    }
+    val topSpec = if (colors.isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f)
+    val bottomSpec = if (colors.isDark) Color.Black.copy(alpha = 0.12f) else colors.bgSubtle.copy(alpha = 0.28f)
+    val rimBrush = Brush.verticalGradient(
+        listOf(
+            if (colors.isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.92f),
+            colors.border.copy(alpha = if (colors.isDark) 0.55f else 0.65f)
+        )
+    )
+    Box(
+        modifier = modifier
+            .shadow(
+                elevation = if (colors.isDark) 18.dp else 14.dp,
+                shape = shape,
+                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.18f),
+                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.55f else 0.18f)
+            )
+            .clip(shape)
+            .background(baseBg)
+            .background(Brush.verticalGradient(listOf(topSpec, bottomSpec)))
+            .border(width = 0.85.dp, brush = rimBrush, shape = shape),
+        content = content
     )
 }
 
@@ -148,16 +198,17 @@ fun CleanCard(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && onClick != null && !reducedMotion) 0.985f else 1f,
-        animationSpec = tween(120),
+        targetValue = if (pressed && onClick != null && !reducedMotion) 0.98f else 1f,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
         label = "cardScale"
     )
+    val cardShape = RoundedCornerShape(22.dp)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .scale(scale)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(cardShape)
             .then(
                 if (onClick != null) {
                     Modifier.clickable(
@@ -169,10 +220,10 @@ fun CleanCard(
                     }
                 } else Modifier
             ),
-        shape = RoundedCornerShape(12.dp),
+        shape = cardShape,
         color = if (subtle) colors.bgSubtle else colors.card,
-        border = BorderStroke(1.dp, colors.border),
-        shadowElevation = 0.dp
+        border = BorderStroke(0.65.dp, colors.border.copy(alpha = if (colors.isDark) 0.75f else 0.55f)),
+        shadowElevation = if (!subtle && !colors.isDark) 1.dp else 0.dp
     ) {
         Column(
             modifier = Modifier.padding(padding),
@@ -196,8 +247,8 @@ fun CleanPrimaryButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !reducedMotion) 0.98f else 1f,
-        animationSpec = tween(100),
+        targetValue = if (pressed && !reducedMotion) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
         label = "btnScale"
     )
 
@@ -208,16 +259,18 @@ fun CleanPrimaryButton(
         },
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(100.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.buttonPrimaryBg,
             contentColor = colors.buttonPrimaryText,
             disabledContainerColor = colors.border,
             disabledContentColor = colors.textMuted
         ),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 13.dp),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
-        modifier = modifier.scale(scale)
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .scale(scale)
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -243,11 +296,11 @@ fun CleanGhostButton(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed && !reducedMotion) 0.98f else 1f,
-        animationSpec = tween(100),
+        targetValue = if (pressed && !reducedMotion) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
         label = "ghostScale"
     )
-    val fg = tint ?: colors.textPrimary
+    val fg = tint ?: colors.accent
 
     OutlinedButton(
         onClick = {
@@ -256,11 +309,16 @@ fun CleanGhostButton(
         },
         enabled = enabled,
         interactionSource = interactionSource,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, colors.buttonSecondaryBorder),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = fg),
+        shape = RoundedCornerShape(100.dp),
+        border = BorderStroke(0.85.dp, colors.buttonSecondaryBorder),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = colors.bgSubtle.copy(alpha = 0.5f),
+            contentColor = fg
+        ),
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-        modifier = modifier.scale(scale)
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .scale(scale)
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -419,12 +477,12 @@ fun CleanTextField(
             } else null,
             singleLine = singleLine,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            shape = RoundedCornerShape(8.dp),
+            shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = colors.inputBg,
                 unfocusedContainerColor = colors.inputBg,
                 focusedBorderColor = colors.accent,
-                unfocusedBorderColor = colors.inputBorder,
+                unfocusedBorderColor = colors.inputBorder.copy(alpha = 0.55f),
                 focusedTextColor = colors.textPrimary,
                 unfocusedTextColor = colors.textPrimary,
                 cursorColor = colors.accent
@@ -445,14 +503,15 @@ fun StaggeredEntrance(
         content()
         return
     }
+    val appleEase = remember { CubicBezierEasing(0.32f, 0.72f, 0f, 1f) }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay((index.coerceIn(0, 6) * 55L))
+        delay((index.coerceIn(0, 6) * 45L))
         visible = true
     }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(tween(340)) + slideInVertically(tween(360)) { 28 },
+        enter = fadeIn(tween(320, easing = appleEase)) + slideInVertically(tween(340, easing = appleEase)) { 22 },
         exit = fadeOut(tween(150))
     ) {
         content()

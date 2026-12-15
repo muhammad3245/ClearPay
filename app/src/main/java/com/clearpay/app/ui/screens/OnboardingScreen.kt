@@ -165,23 +165,35 @@ fun OnboardingScreen(
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
+                    val appleEase = androidx.compose.animation.core.CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
                     if (targetState >= initialState) {
-                        (slideInHorizontally { it / 3 } + fadeIn()) togetherWith
-                            (slideOutHorizontally { -it / 3 } + fadeOut())
+                        (slideInHorizontally(androidx.compose.animation.core.tween(320, easing = appleEase)) { it / 3 } + fadeIn()) togetherWith
+                            (slideOutHorizontally(androidx.compose.animation.core.tween(240, easing = appleEase)) { -it / 3 } + fadeOut())
                     } else {
-                        (slideInHorizontally { -it / 3 } + fadeIn()) togetherWith
-                            (slideOutHorizontally { it / 3 } + fadeOut())
+                        (slideInHorizontally(androidx.compose.animation.core.tween(320, easing = appleEase)) { -it / 3 } + fadeIn()) togetherWith
+                            (slideOutHorizontally(androidx.compose.animation.core.tween(240, easing = appleEase)) { it / 3 } + fadeOut())
                     }
                 },
                 label = "onboardingStep"
             ) { s ->
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = String.format("%02d", s + 1),
-                        style = MaterialTheme.typography.displayMedium,
-                        color = colors.textMuted
-                    )
-                    Spacer(Modifier.height(10.dp))
+                    // Clean Cupertino icon badge instead of decorative 01/02/03 numbers (apple-design SKILL.md)
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(colors.accentSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val stepIcon = when {
+                            s <= 3 -> LucideIcons.Briefcase
+                            s <= 8 -> LucideIcons.Calendar
+                            s <= 11 -> LucideIcons.Target
+                            else -> LucideIcons.Sparkles
+                        }
+                        Icon(stepIcon, contentDescription = null, tint = colors.accent, modifier = Modifier.size(24.dp))
+                    }
+                    Spacer(Modifier.height(14.dp))
 
                     when (s) {
                         0 -> {

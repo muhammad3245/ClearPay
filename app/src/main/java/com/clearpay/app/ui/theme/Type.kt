@@ -44,80 +44,81 @@ fun buildClearPayTypography(
     return Typography(
         displayLarge = TextStyle(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = s(42f),
-            lineHeight = s(46f),
-            letterSpacing = (-0.025).sp
+            fontWeight = FontWeight.Bold,
+            fontSize = s(38f),
+            lineHeight = s(44f),
+            letterSpacing = (-0.5).sp,
+            fontFeatureSettings = "tnum"
         ),
         displayMedium = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = s(32f),
-            lineHeight = s(36f),
-            letterSpacing = (-0.02).sp
+            fontSize = s(28f),
+            lineHeight = s(34f),
+            letterSpacing = (-0.3).sp,
+            fontFeatureSettings = "tnum"
         ),
         headlineLarge = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Bold,
-            fontSize = s(26f),
-            lineHeight = s(31f),
-            letterSpacing = (-0.015).sp
+            fontSize = s(34f), // Apple Large Title
+            lineHeight = s(41f),
+            letterSpacing = (-0.4).sp
         ),
         headlineMedium = TextStyle(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = s(21f),
-            lineHeight = s(27f)
+            fontWeight = FontWeight.Bold,
+            fontSize = s(22f), // Apple Title 2
+            lineHeight = s(28f)
         ),
         titleLarge = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(18f),
-            lineHeight = s(24f)
+            fontSize = s(20f), // Apple Title 3
+            lineHeight = s(25f)
         ),
         titleMedium = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(16f),
+            fontSize = s(17f), // Apple Headline
             lineHeight = s(22f)
         ),
         bodyLarge = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = s(16f),
-            lineHeight = s(25f)
+            fontSize = s(17f), // Apple Body (mobile default 17 pt)
+            lineHeight = s(22f)
         ),
         bodyMedium = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = s(14f),
-            lineHeight = s(21f)
+            fontSize = s(15f), // Apple Subhead
+            lineHeight = s(20f)
         ),
         bodySmall = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Normal,
-            fontSize = s(12.5f),
+            fontSize = s(13f), // Apple Footnote
             lineHeight = s(18f)
         ),
         labelLarge = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.SemiBold,
-            fontSize = s(14f),
+            fontSize = s(15f),
             lineHeight = s(20f)
         ),
         labelMedium = TextStyle(
             fontFamily = fontFamily,
             fontWeight = FontWeight.Medium,
-            fontSize = s(12f),
-            lineHeight = s(16f),
-            letterSpacing = 0.04.sp
+            fontSize = s(12f), // Apple Caption 1
+            lineHeight = s(16f)
         ),
         labelSmall = TextStyle(
             fontFamily = fontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = s(11f),
-            lineHeight = s(14f),
-            letterSpacing = 0.8.sp
+            fontWeight = FontWeight.SemiBold,
+            fontSize = s(12f), // Raised above 11pt minimum floor
+            lineHeight = s(16f),
+            letterSpacing = 0.3.sp
         )
     )
 }

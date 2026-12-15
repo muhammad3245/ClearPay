@@ -117,7 +117,7 @@ data class UserSettings(
     val monthlyBudgetLimit: Double = 300.0,
 
     // Appearance & Theme
-    val themeId: AppThemeId = AppThemeId.WEALTH,
+    val themeId: AppThemeId = AppThemeId.CUPERTINO,
     val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
     val fontScale: Float = 1.0f,
     val customFontName: String? = null,

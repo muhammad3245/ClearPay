@@ -61,6 +61,7 @@ import com.clearpay.app.ui.components.CleanPrimaryButton
 import com.clearpay.app.ui.components.CleanTextField
 import com.clearpay.app.ui.components.DualLineAreaChart
 import com.clearpay.app.ui.components.ExpandableSection
+import com.clearpay.app.ui.components.LiquidGlassSurface
 import com.clearpay.app.ui.components.OverlineLabel
 import com.clearpay.app.ui.components.StaggeredEntrance
 import com.clearpay.app.ui.components.StatusPill
@@ -95,59 +96,74 @@ fun HomeDashboardScreen(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Top App Bar
+        // Apple Large Title Bar + Floating Glass Toolbar
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    val subtitleText = when (settings.dashboardSubtitleStyle) {
-                        "EMPLOYER_WAGE" -> "${settings.employerName} · ${formatMoney(settings.hourlyWage, settings.currency, hidden)}/hr"
-                        "EMPLOYER_AGE" -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion} · AGE ${settings.age}"
-                        "CUSTOM" -> settings.customSubtitleTag.ifBlank { settings.employerName }
-                        else -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion}"
-                    }
-                    OverlineLabel(subtitleText)
-                    Spacer(Modifier.height(2.dp))
-                    Text("ClearPay", style = MaterialTheme.typography.headlineLarge, color = colors.textPrimary)
+            val subtitleText = when (settings.dashboardSubtitleStyle) {
+                "EMPLOYER_WAGE" -> "${settings.employerName} · ${formatMoney(settings.hourlyWage, settings.currency, hidden)}/hr"
+                "EMPLOYER_AGE" -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion} · Age ${settings.age}"
+                "CUSTOM" -> settings.customSubtitleTag.ifBlank { settings.employerName }
+                else -> "${settings.employerName} · ${if (settings.countryRegion == "Canada") settings.provinceCode else settings.countryRegion}"
+            }
+            Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusPill("BETA", colors.accent, colors.accentSoft)
+                    Text(
+                        text = subtitleText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconActionCircle(
-                        icon = if (hidden) LucideIcons.EyeOff else LucideIcons.Eye,
-                        onClick = { viewModel.updateSettings { it.copy(hideBalances = !it.hideBalances) } }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "ClearPay",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = colors.textPrimary,
+                        maxLines = 1
                     )
-                    IconActionCircle(
-                        icon = LucideIcons.Search,
-                        onClick = { viewModel.pushOverlay(AppOverlayRoute.GlobalSearch) }
-                    )
-                    IconActionCircle(
-                        icon = LucideIcons.Bell,
-                        onClick = { viewModel.pushOverlay(AppOverlayRoute.WeeklyReport) }
-                    )
-                    IconActionCircle(
-                        icon = LucideIcons.Settings,
-                        onClick = { viewModel.pushOverlay(AppOverlayRoute.Settings) }
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconActionCircle(
+                            icon = if (hidden) LucideIcons.EyeOff else LucideIcons.Eye,
+                            onClick = { viewModel.updateSettings { it.copy(hideBalances = !it.hideBalances) } }
+                        )
+                        IconActionCircle(
+                            icon = LucideIcons.Search,
+                            onClick = { viewModel.pushOverlay(AppOverlayRoute.GlobalSearch) }
+                        )
+                        IconActionCircle(
+                            icon = LucideIcons.Bell,
+                            onClick = { viewModel.pushOverlay(AppOverlayRoute.WeeklyReport) }
+                        )
+                        IconActionCircle(
+                            icon = LucideIcons.Settings,
+                            onClick = { viewModel.pushOverlay(AppOverlayRoute.Settings) }
+                        )
+                    }
                 }
             }
         }
 
-        // Demo indicator banner
+        // Beta sandbox / Demo indicator banner
         if (settings.demoDataActive) {
             item {
-                CleanCard(subtle = true, padding = 14.dp) {
+                CleanCard(subtle = true, padding = 16.dp) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Sample demo data active", style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
-                            Text("Explore charts & workflows or remove anytime in Settings.", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text("Apple Design Beta · Sandbox Data", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                            Spacer(Modifier.height(2.dp))
+                            Text("Isolated test environment. Your normal ClearPay data is untouched.", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                         }
-                        CleanGhostButton("Clear Demo", onClick = { viewModel.deleteDemoData() })
+                        CleanGhostButton("Reset", onClick = { viewModel.deleteDemoData() })
                     }
                 }
             }
@@ -625,7 +641,7 @@ fun HomeDashboardScreen(
             }
         }
 
-        item { Spacer(Modifier.height(80.dp)) }
+        item { Spacer(Modifier.height(108.dp)) }
     }
 
     if (showBalanceSync) {
@@ -919,16 +935,15 @@ private fun IconActionCircle(
     onClick: () -> Unit
 ) {
     val colors = LocalClearPayColors.current
-    Box(
+    LiquidGlassSurface(
         modifier = Modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .background(colors.bgSubtle)
-            .border(1.dp, colors.border, CircleShape)
+            .size(44.dp)
             .clickable { onClick() },
-        contentAlignment = Alignment.Center
+        shape = CircleShape
     ) {
-        Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(18.dp))
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = colors.textPrimary, modifier = Modifier.size(19.dp))
+        }
     }
 }
 

@@ -4,20 +4,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Back translucent glass layer (HIG layered overlapping geometry) -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M34,38 L74,38 C77.3,38 80,40.7 80,44 L80,64 C80,67.3 77.3,70 74,70 L34,70 C30.7,70 28,67.3 28,64 L28,44 C28,40.7 30.7,38 34,38 Z"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:fillColor="#48FFFFFF"
+        android:pathData="M34,30 L74,30 C78.4,30 82,33.6 82,38 L82,58 C82,62.4 78.4,66 74,66 L34,66 C29.6,66 26,62.4 26,58 L26,38 C26,33.6 29.6,30 34,30 Z" />
+    <!-- Primary crisp white foreground wallet card -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M28,49 L80,49"
-        android:strokeWidth="3.5"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,38 L78,38 C82.4,38 86,41.6 86,46 L86,70 C86,74.4 82.4,78 78,78 L30,78 C25.6,78 22,74.4 22,70 L22,46 C22,41.6 25.6,38 30,38 Z" />
+    <!-- Subtle inner sapphire ledger bar -->
     <path
-        android:fillColor="#16A34A"
-        android:pathData="M65,59 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+        android:fillColor="#0A84FF"
+        android:pathData="M31,48 L59,48 C60.7,48 62,49.3 62,51 C62,52.7 60.7,54 59,54 L31,54 C29.3,54 28,52.7 28,51 C28,49.3 29.3,48 31,48 Z" />
+    <!-- Emerald mint status orb -->
+    <path
+        android:fillColor="#30D158"
+        android:pathData="M71,64 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <!-- Translucent inner specular highlight inside orb -->
+    <path
+        android:fillColor="#88FFFFFF"
+        android:pathData="M69,62 m-2.5,0 a2.5,2.5 0 1,0 5,0 a2.5,2.5 0 1,0 -5,0" />
 </vector>

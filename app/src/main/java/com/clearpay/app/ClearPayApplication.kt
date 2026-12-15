@@ -21,7 +21,9 @@ class ClearPayApplication : Application() {
         NotificationDispatcher.ensureChannels(this)
         appScope.launch {
             val current = repository.prefs.getSettings()
-            if (current.onboardingCompleted && current.lastSeenVersionCode < 6) {
+            if (BuildConfig.APPLICATION_ID.endsWith(".beta") && !current.onboardingCompleted) {
+                repository.seedBetaPreviewIfFresh()
+            } else if (current.onboardingCompleted && current.lastSeenVersionCode < 6) {
                 runCatching {
                     val backupDir = java.io.File(filesDir, "backups").apply { mkdirs() }
                     java.io.File(backupDir, "pre_update_v6_backup.json").writeText(repository.buildBackupJson())
